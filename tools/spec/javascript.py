@@ -146,7 +146,7 @@ const agent = new https.Agent({ keepAlive: true, maxVersion: 'TLSv1.2' });
         "good": """
 const agent = new https.Agent({ keepAlive: true, minVersion: 'TLSv1.2' });
 """,
-        "note": "Node.js 24 and later bundle OpenSSL 3.5, which supports the hybrid group X25519MLKEM768 for TLS 1.3.",
+        "note": "Node.js 24.5.0 and later bundle OpenSSL 3.5, which supports the hybrid group X25519MLKEM768 for TLS 1.3.",
     },
     "tls_classical_groups": {
         "detects": "the `ecdhCurve` TLS option when it names curves and none of them is an MLKEM group",

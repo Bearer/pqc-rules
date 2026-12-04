@@ -144,7 +144,7 @@ context.set_ecdh_curve("prime256v1")
 context = ssl.create_default_context()
 context.set_groups("X25519MLKEM768:X25519")
 """,
-        "note": "`SSLContext.set_groups` is new in Python 3.15 and needs OpenSSL 3.5 or later. On older versions remove the `set_ecdh_curve` call and rely on the OpenSSL defaults.",
+        "note": "`SSLContext.set_groups` is new in Python 3.15. The `X25519MLKEM768` group needs OpenSSL 3.5 or later. On older versions remove the `set_ecdh_curve` call and rely on the OpenSSL defaults.",
     },
     "signature": {
         "detects": "`cryptography` `sign` and `verify` with PSS, PKCS1v15 or `ec.ECDSA`, Ed25519, Ed448 and DSA keys, PyCryptodome `pkcs1_15`, `pss`, `DSS` and `eddsa`, the `ecdsa` and PyNaCl signing key classes, and the `rsa` package `sign` and `verify`",

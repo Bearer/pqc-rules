@@ -33,7 +33,7 @@ This code agrees on a shared secret key using Diffie-Hellman or an elliptic curv
 Standards mapping:
 
 - NIST IR 8547, Table 4: finite-field DH and MQV, and elliptic-curve DH and MQV, are deprecated after 2030 and disallowed after 2035.
-- Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227. NIST recommends ML-KEM-768 as the default parameter set.
+- Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227. NIST IR 8547 recommends ML-KEM-768 as the default parameter set.
 - Hybrid TLS 1.3 groups: RFC 10024 (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024).
 - CNSA 2.0: ML-KEM-1024.
 - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
@@ -78,7 +78,7 @@ This code limits TLS to version 1.2 or lower. Quantum-safe key exchange is only 
 Standards mapping:
 
 - RFC 10024: hybrid ML-KEM key exchange is defined for TLS 1.3 only.
-- NIST IR 8547: key establishment in protocols such as TLS is the first thing to migrate because of harvest now, decrypt later.
+- NIST IR 8547: key establishment in protocols such as TLS is an early priority for migration because of harvest now, decrypt later.
 - NIST SP 800-52 Rev. 2 requires support for TLS 1.3. OMB M-26-15 sets 2 January 2030 as the TLS 1.3 date for US federal agencies.
 - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
 
@@ -101,7 +101,7 @@ Standards mapping:
 
 - RFC 10024 defines the hybrid TLS 1.3 groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024.
 - NIST IR 8547, Table 4: ECDH on its own is deprecated after 2030 and disallowed after 2035.
-- CNSA 2.0 requires ML-KEM-1024, so of the RFC 10024 groups only SecP384r1MLKEM1024 fits a CNSA profile.
+- CNSA 2.0 requires ML-KEM-1024. Check with your CNSA authority whether a hybrid group is accepted for your system.
 - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
 
 ## SSH key exchange pinned to classical algorithms

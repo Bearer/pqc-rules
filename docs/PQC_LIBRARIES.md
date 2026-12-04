@@ -18,7 +18,7 @@ Three things hold for every language:
 | Java | JDK 24, `KEM.getInstance("ML-KEM")` (JEP 496) | JDK 24, `Signature.getInstance("ML-DSA")` (JEP 497) | JDK 27 (JEP 527), X25519MLKEM768 first by default |
 | Android | Bouncy Castle 1.79 or later | Bouncy Castle 1.79 or later | Follows the platform TLS stack |
 | Go | `crypto/mlkem`, Go 1.24 | `crypto/mldsa`, Go 1.27 | Default since Go 1.24, unless `CurvePreferences` is set |
-| JavaScript (Node.js) | `node:crypto`, 24.7 (`encapsulate`, `decapsulate`) | `node:crypto`, 24.6 (`sign(null, ...)`) | `ecdhCurve: 'X25519MLKEM768'` with OpenSSL 3.5 builds |
+| JavaScript (Node.js) | `node:crypto`, 24.7 (`encapsulate`, `decapsulate`) | `node:crypto`, 24.6 (`sign(null, ...)`) | `ecdhCurve: 'X25519MLKEM768'` with OpenSSL 3.5 (bundled from 24.5.0) |
 | JavaScript (browser) | Web Crypto `ML-KEM-768`, still rolling out. `@noble/post-quantum` works everywhere | Web Crypto `ML-DSA-65`, still rolling out. `@noble/post-quantum` works everywhere | Handled by the browser |
 | Python | `cryptography` 48 or later, `MLKEM768PrivateKey` | `cryptography` 48 or later, `MLDSA65PrivateKey` | `SSLContext.set_groups(...)` in Python 3.15, or OpenSSL 3.5 defaults |
 | Ruby | `openssl` gem 4.0 can generate keys. Encapsulation is not in a released gem yet | `openssl` gem 4.0 with OpenSSL 3.5, `key.sign(nil, data)` | `ctx.groups = "X25519MLKEM768:X25519"`, `openssl` gem 4.0 |

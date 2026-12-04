@@ -12,8 +12,8 @@ algorithm).
 | --- | --- | --- | --- |
 | Key exchange | Table 4, deprecated after 2030, disallowed after 2035 | FIPS 203 ML-KEM, hybrid per RFC 10024 and SP 800-227 | ML-KEM-1024 |
 | RSA encryption | Table 4, same dates | FIPS 203 ML-KEM per SP 800-227 | ML-KEM-1024 |
-| TLS capped below 1.3 | Prerequisite for the Table 4 migration | TLS 1.3 with an RFC 10024 group | TLS 1.3 with SecP384r1MLKEM1024 |
-| TLS classical groups | Table 4 | RFC 10024 hybrid group | SecP384r1MLKEM1024 |
+| TLS capped below 1.3 | Prerequisite for the Table 4 migration | TLS 1.3 with an RFC 10024 group | TLS 1.3 with ML-KEM-1024 (check with your CNSA authority whether a hybrid group is accepted) |
+| TLS classical groups | Table 4 | RFC 10024 hybrid group | ML-KEM-1024 (check with your CNSA authority whether a hybrid group is accepted) |
 | SSH classical key exchange | Table 4 | Hybrid SSH key exchange per RFC 10042 | ML-KEM-1024 |
 | Signatures | Table 2, deprecated after 2030, disallowed after 2035 | FIPS 204 ML-DSA, FIPS 205 SLH-DSA | ML-DSA-87, LMS or XMSS for firmware |
 | Certificate signing | Table 2 | FIPS 204 ML-DSA in X.509 per RFC 9881 | ML-DSA-87 |
@@ -40,7 +40,7 @@ A post-quantum finding is also evidence for these controls. The exact control nu
 | ISO/IEC 27001:2022 | A.8.24 | Rules for the use of cryptography, including key management | All |
 | EU NIS2 implementing regulation 2024/2690 | Annex 9.2 | Approved algorithms and a crypto agility approach where appropriate | All |
 | EU DORA, delegated regulation 2024/1774 | Article 6(4) | Update cryptographic technology as cryptanalysis develops | All |
-| US OMB M-23-02 and M-26-15 | | Yearly inventory of quantum-vulnerable cryptography, and a migration plan | The report as a whole |
+| US OMB M-23-02 and M-26-15 | | Yearly inventory of quantum-vulnerable cryptography (M-23-02), a continuously updated automated inventory and a migration plan (M-26-15) | The report as a whole |
 
 The report can also feed a cryptographic bill of materials (CBOM, part of CycloneDX since version 1.6).
 
@@ -69,7 +69,7 @@ SHA-384 for US national security systems. If that applies to you, treat it as a 
 - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
 - [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final), [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
 - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)
-- [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+- [NIST CSWP 39, Considerations for Achieving Crypto Agility: Strategies and Practices](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
 - [RFC 10024, hybrid ML-KEM key agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
 - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
 - [RFC 9881, ML-DSA in X.509 certificates](https://www.rfc-editor.org/rfc/rfc9881.html) and [RFC 10042, hybrid key exchange for SSH](https://www.rfc-editor.org/rfc/rfc10042.html)

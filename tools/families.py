@@ -11,8 +11,8 @@ FIPS204 = "[FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](
 FIPS205 = "[FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)"
 SP800227 = "[NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)"
 SP800208 = "[NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)"
-CSWP39 = "[NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)"
-RFC10024 = "[RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)"
+CSWP39 = "[NIST CSWP 39, Considerations for Achieving Crypto Agility: Strategies and Practices](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)"
+RFC10024 = "[RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)"
 RFC9964 = "[RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)"
 PQC_FAQ = "[NIST Post-Quantum Cryptography FAQ](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs)"
 RFC9881 = "[RFC 9881, ML-DSA in X.509 certificates](https://www.rfc-editor.org/rfc/rfc9881.html)"
@@ -49,7 +49,7 @@ FAMILIES = {
         ],
         "mapping": [
             "NIST IR 8547, Table 4: finite-field DH and MQV, and elliptic-curve DH and MQV, are deprecated after 2030 and disallowed after 2035.",
-            "Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227. NIST recommends ML-KEM-768 as the default parameter set.",
+            "Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227. NIST IR 8547 recommends ML-KEM-768 as the default parameter set.",
             "Hybrid TLS 1.3 groups: RFC 10024 (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024).",
             "CNSA 2.0: ML-KEM-1024.",
         ],
@@ -109,7 +109,7 @@ FAMILIES = {
         ],
         "mapping": [
             "RFC 10024: hybrid ML-KEM key exchange is defined for TLS 1.3 only.",
-            "NIST IR 8547: key establishment in protocols such as TLS is the first thing to migrate because of harvest now, decrypt later.",
+            "NIST IR 8547: key establishment in protocols such as TLS is an early priority for migration because of harvest now, decrypt later.",
             "NIST SP 800-52 Rev. 2 requires support for TLS 1.3. OMB M-26-15 sets 2 January 2030 as the TLS 1.3 date for US federal agencies.",
         ],
         "frameworks": {"owasp_asvs": ["11.2.2", "11.6.2"], "pci_dss": ["12.3.3", "4.2.1"], "nist_800_53": ["SC-8", "SC-13"], "nist_csf": ["PR.DS-02"]},
@@ -120,7 +120,7 @@ FAMILIES = {
         ],
         "nist_table": "IR 8547 Table 4 (prerequisite)",
         "replacement": "TLS 1.3 with an RFC 10024 hybrid group",
-        "cnsa": "TLS 1.3 with SecP384r1MLKEM1024",
+        "cnsa": "TLS 1.3 with ML-KEM-1024 (check whether a hybrid group is accepted)",
     },
     "tls_classical_groups": {
         "title": "TLS key exchange pinned to classical groups",
@@ -139,7 +139,7 @@ FAMILIES = {
         "mapping": [
             "RFC 10024 defines the hybrid TLS 1.3 groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024.",
             "NIST IR 8547, Table 4: ECDH on its own is deprecated after 2030 and disallowed after 2035.",
-            "CNSA 2.0 requires ML-KEM-1024, so of the RFC 10024 groups only SecP384r1MLKEM1024 fits a CNSA profile.",
+            "CNSA 2.0 requires ML-KEM-1024. Check with your CNSA authority whether a hybrid group is accepted for your system.",
         ],
         "frameworks": {"owasp_asvs": ["11.2.2", "11.6.2"], "pci_dss": ["12.3.3", "4.2.1"], "nist_800_53": ["SC-8", "SC-12", "SC-13"], "nist_csf": ["PR.DS-02"]},
         "references": [
@@ -149,7 +149,7 @@ FAMILIES = {
         ],
         "nist_table": "IR 8547 Table 4",
         "replacement": "RFC 10024 hybrid group (X25519MLKEM768 by default)",
-        "cnsa": "SecP384r1MLKEM1024",
+        "cnsa": "ML-KEM-1024 (check whether a hybrid group is accepted)",
     },
     "ssh_classical_kex": {
         "title": "SSH key exchange pinned to classical algorithms",
