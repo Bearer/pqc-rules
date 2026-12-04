@@ -27,6 +27,7 @@ class TlsVersionCases {
 
     void notReported(SSLSocket socket, SSLParameters params, String[] configured) throws Exception {
         SSLContext.getInstance("TLS");
+        SSLContext.getInstance("SSL");
         SSLContext.getInstance("TLSv1.3");
         SSLContext.getDefault();
         System.setProperty("jdk.tls.client.protocols", "TLSv1.3,TLSv1.2");

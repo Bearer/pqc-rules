@@ -5,11 +5,11 @@ patterns:
   - pattern: SSLContext.getInstance($<PROTO>$<...>)
     filters:
       - variable: PROTO
-        string_regex: (?i)\A(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
+        string_regex: (?i)\A(?:SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
   - pattern: javax.net.ssl.SSLContext.getInstance($<PROTO>$<...>)
     filters:
       - variable: PROTO
-        string_regex: (?i)\A(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
+        string_regex: (?i)\A(?:SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
   - pattern: System.setProperty($<KEY>, $<VALUE>)
     filters:
       - variable: KEY

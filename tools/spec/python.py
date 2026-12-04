@@ -12,7 +12,7 @@ PRESTANDARD = (
     r"[A-Za-z0-9_+-]*\z"
 )
 ASYMMETRIC_PADDING = r"\A(?:[A-Za-z_]+\.)?(?:OAEP|PKCS1v15)\("
-SIGNATURE_ARGUMENT = r"\A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:ec\.)?ECDSA)\("
+SIGNATURE_ARGUMENT = r"\A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:[A-Za-z_][A-Za-z0-9_]*\.)?ECDSA)\("
 
 RULES = {
     "key_agreement": {
@@ -22,7 +22,7 @@ patterns:
   - pattern: $<_>.exchange($<ALGORITHM>$<...>)
     filters:
       - variable: ALGORITHM
-        regex: \A(?:ec\.)?ECDH\(\)\z
+        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)?ECDH\(\)\z
   - pattern: $<KEY>.exchange($<_>)
     filters:
       - variable: KEY
@@ -250,7 +250,7 @@ patterns:
   - pattern: $<FUNCTION>($<...>)
     filters:
       - variable: FUNCTION
-        regex: \A(?:(?:rsa|ec|dsa|dh)\.generate_private_key|dh\.generate_parameters|(?:[a-z0-9_]+\.)?(?:X25519|X448|Ed25519|Ed448)PrivateKey\.generate|(?:RSA|ECC|DSA|ElGamal)\.generate|(?:nacl\.public\.|nacl\.signing\.|public\.|signing\.|ecdsa\.)?(?:PrivateKey|SigningKey)\.generate|(?:paramiko\.)?(?:RSAKey|ECDSAKey|DSSKey|Ed25519Key)\.generate|rsa\.newkeys)\z
+        regex: \A(?:(?:[A-Za-z_][A-Za-z0-9_]*\.)?generate_private_key|dh\.generate_parameters|(?:[a-z0-9_]+\.)?(?:X25519|X448|Ed25519|Ed448)PrivateKey\.generate|(?:RSA|ECC|DSA|ElGamal)\.generate|(?:nacl\.public\.|nacl\.signing\.|public\.|signing\.|ecdsa\.)?(?:PrivateKey|SigningKey)\.generate|(?:paramiko\.)?(?:RSAKey|ECDSAKey|DSSKey|Ed25519Key)\.generate|rsa\.newkeys)\z
   - pattern: $<_>.generate_key($<TYPE>$<...>)
     filters:
       - variable: TYPE
@@ -356,7 +356,7 @@ auxiliary:
       - pattern: $<FUNCTION>()
         filters:
           - variable: FUNCTION
-            regex: \A(?:x509\.)?(?:CertificateBuilder|CertificateSigningRequestBuilder|CertificateRevocationListBuilder)\z
+            regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)?(?:CertificateBuilder|CertificateSigningRequestBuilder|CertificateRevocationListBuilder)\z
 """,
     "bad": """
 certificate = (

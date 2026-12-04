@@ -5,11 +5,11 @@ patterns:
   - pattern: $<_>.sign($<_>, $<SCHEME>$<...>)
     filters:
       - variable: SCHEME
-        regex: \A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:ec\.)?ECDSA)\(
+        regex: \A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:[A-Za-z_][A-Za-z0-9_]*\.)?ECDSA)\(
   - pattern: $<_>.verify($<_>, $<_>, $<SCHEME>$<...>)
     filters:
       - variable: SCHEME
-        regex: \A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:ec\.)?ECDSA)\(
+        regex: \A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:[A-Za-z_][A-Za-z0-9_]*\.)?ECDSA)\(
   - pattern: $<KEY>.sign($<...>)
     filters:
       - variable: KEY

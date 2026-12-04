@@ -5,7 +5,7 @@ patterns:
   - pattern: $<FUNCTION>($<...>)
     filters:
       - variable: FUNCTION
-        regex: \A(?:(?:rsa|ec|dsa|dh)\.generate_private_key|dh\.generate_parameters|(?:[a-z0-9_]+\.)?(?:X25519|X448|Ed25519|Ed448)PrivateKey\.generate|(?:RSA|ECC|DSA|ElGamal)\.generate|(?:nacl\.public\.|nacl\.signing\.|public\.|signing\.|ecdsa\.)?(?:PrivateKey|SigningKey)\.generate|(?:paramiko\.)?(?:RSAKey|ECDSAKey|DSSKey|Ed25519Key)\.generate|rsa\.newkeys)\z
+        regex: \A(?:(?:[A-Za-z_][A-Za-z0-9_]*\.)?generate_private_key|dh\.generate_parameters|(?:[a-z0-9_]+\.)?(?:X25519|X448|Ed25519|Ed448)PrivateKey\.generate|(?:RSA|ECC|DSA|ElGamal)\.generate|(?:nacl\.public\.|nacl\.signing\.|public\.|signing\.|ecdsa\.)?(?:PrivateKey|SigningKey)\.generate|(?:paramiko\.)?(?:RSAKey|ECDSAKey|DSSKey|Ed25519Key)\.generate|rsa\.newkeys)\z
   - pattern: $<_>.generate_key($<TYPE>$<...>)
     filters:
       - variable: TYPE

@@ -50,6 +50,19 @@ class JwtCases {
         JWEHeader wrapped = new JWEHeader(JWEAlgorithm.A256KW, EncryptionMethod.A256GCM);
     }
 
+    String projectConstants(TokenSigner signer, ClientRepresentation client) {
+        // bearer:expected java_pqc_jwt_algorithm
+        signer.sign(claims, Algorithm.RS256);
+        // bearer:expected java_pqc_jwt_algorithm
+        client.setTokenSignatureAlg(OidcAlg.PS256);
+        // bearer:expected java_pqc_jwt_algorithm
+        client.setAlgorithm("ES256");
+        // bearer:expected java_pqc_jwt_algorithm
+        String configured = "RSA-OAEP-256";
+        // bearer:expected java_pqc_jwt_algorithm
+        return Algorithm.ES384;
+    }
+
     void notReported(javax.crypto.SecretKey secret, String configured) {
         JWSHeader header = new JWSHeader(JWSAlgorithm.HS256);
         Jwts.builder().signWith(secret, Jwts.SIG.HS512).compact();
@@ -57,5 +70,8 @@ class JwtCases {
         JWSAlgorithm parsed = JWSAlgorithm.parse(configured);
         NimbusJwtDecoder.withSecretKey(secret).build();
         Object other = report.format(Layout.RS256);
+        client.setAlgorithm("HS256");
+        String label = "RS256 keys";
+        signer.sign(claims, Algorithm.HS256);
     }
 }

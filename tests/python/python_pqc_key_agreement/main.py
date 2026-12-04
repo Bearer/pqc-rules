@@ -12,6 +12,12 @@ def ecdh(private_key, peer_public_key):
     return private_key.exchange(ec.ECDH(), peer_public_key)
 
 
+def ecdh_aliased(private_key, peer_public_key):
+    from cryptography.hazmat.primitives.asymmetric import ec as asym_ec
+    # bearer:expected python_pqc_key_agreement
+    return private_key.exchange(asym_ec.ECDH(), peer_public_key)
+
+
 def x25519_exchange(peer_public_key):
     # bearer:expected python_pqc_key_generation
     private_key = X25519PrivateKey.generate()
@@ -26,6 +32,7 @@ def variants(raw, peer_public_key, parameters):
     # bearer:expected python_pqc_key_generation
     # bearer:expected python_pqc_key_agreement
     second = X448PrivateKey.generate().exchange(peer_public_key)
+    # bearer:expected python_pqc_key_generation
     dh_key = parameters.generate_private_key()
     # bearer:expected python_pqc_key_agreement
     third = dh_key.exchange(peer_public_key)

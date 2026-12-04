@@ -5,18 +5,35 @@ patterns:
   - pattern: $<_>.$<_>($<...>$<ALG>$<...>)
     filters:
       - variable: ALG
-        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:JWSAlgorithm|SignatureAlgorithm|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
+        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:[A-Za-z0-9_]*Alg(?:orithm)?s?|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
         contains: false
   - pattern: new $<_>($<...>$<ALG>$<...>)
     filters:
       - variable: ALG
-        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:JWSAlgorithm|SignatureAlgorithm|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
+        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:[A-Za-z0-9_]*Alg(?:orithm)?s?|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
         contains: false
   - pattern: $<_> $<_> = $<ALG>;
     filters:
       - variable: ALG
-        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:JWSAlgorithm|SignatureAlgorithm|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
+        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:[A-Za-z0-9_]*Alg(?:orithm)?s?|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
         contains: false
+  - pattern: return $<ALG>;
+    filters:
+      - variable: ALG
+        regex: \A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:[A-Za-z0-9_]*Alg(?:orithm)?s?|Jwts\.SIG)\.(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z
+        contains: false
+  - pattern: $<_>.$<_>($<...>$<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
+  - pattern: new $<_>($<...>$<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
+  - pattern: $<_> $<_> = $<ALG>;
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
   - pattern: Algorithm.$<FACTORY>($<...>)
     filters:
       - variable: FACTORY
@@ -46,11 +63,11 @@ metadata:
   deprecated: false
   hidden: false
   remediable: true
-  long_description: "This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA signing constants and RSA-OAEP and ECDH-ES encryption constants from Nimbus JOSE, JJWT and Spring Security, the Auth0 `Algorithm.RSA*` and `Algorithm.ECDSA*` factories, and JWKS-backed decoders, which always verify with a public key."
+  long_description: "This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA signing constants and RSA-OAEP and ECDH-ES encryption constants from Nimbus JOSE, JJWT and Spring Security, RS, PS, ES and EdDSA constants on any class whose name ends in `Algorithm` or `Alg`, the RS, PS, ES, RSA-OAEP, RSA1_5 and ECDH-ES names passed or assigned as strings, the Auth0 `Algorithm.RSA*` and `Algorithm.ECDSA*` factories, and JWKS-backed decoders, which always verify with a public key."
   remediation_message: |-
     ## Description
 
-    This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA signing constants and RSA-OAEP and ECDH-ES encryption constants from Nimbus JOSE, JJWT and Spring Security, the Auth0 `Algorithm.RSA*` and `Algorithm.ECDSA*` factories, and JWKS-backed decoders, which always verify with a public key.
+    This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA signing constants and RSA-OAEP and ECDH-ES encryption constants from Nimbus JOSE, JJWT and Spring Security, RS, PS, ES and EdDSA constants on any class whose name ends in `Algorithm` or `Alg`, the RS, PS, ES, RSA-OAEP, RSA1_5 and ECDH-ES names passed or assigned as strings, the Auth0 `Algorithm.RSA*` and `Algorithm.ECDSA*` factories, and JWKS-backed decoders, which always verify with a public key.
 
     ## Remediations
 

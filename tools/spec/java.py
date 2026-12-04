@@ -12,10 +12,11 @@ SIGNATURES = (
     r"|RSASSA-PSS|EdDSA|Ed25519|Ed448|ECDSA|DSA|RSA)\z"
 )
 JWS = (
-    r"\A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:JWSAlgorithm|SignatureAlgorithm|Jwts\.SIG)\."
+    r"\A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:(?:[A-Za-z0-9_]*Alg(?:orithm)?s?|Jwts\.SIG)\."
     r"(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|Ed448)"
     r"|(?:JWEAlgorithm|Jwts\.KEY)\.(?:RSA_OAEP(?:_(?:256|384|512))?|RSA1_5|ECDH_ES(?:_A(?:128|192|256)KW)?))\z"
 )
+JWS_NAME = r"\A(?:(?:RS|PS|ES)(?:256|384|512)K?|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z"
 PRESTANDARD = (
     r"(?i)\A(?:CRYSTALS-)?(?:Kyber|Dilithium|SPHINCS\+?|SPHINCSPlus|Falcon|FN-DSA|HQC|NTRU|NTRUPrime|SNTRUPrime|NTRULPRime"
     r"|Frodo|FrodoKEM|BIKE|SABER|CMCE|McEliece|Classic-McEliece|Picnic|Rainbow|SIKE|NewHope)[A-Za-z0-9_+-]*\z"
@@ -96,11 +97,11 @@ patterns:
   - pattern: SSLContext.getInstance($<PROTO>$<...>)
     filters:
       - variable: PROTO
-        string_regex: (?i)\A(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
+        string_regex: (?i)\A(?:SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
   - pattern: javax.net.ssl.SSLContext.getInstance($<PROTO>$<...>)
     filters:
       - variable: PROTO
-        string_regex: (?i)\A(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
+        string_regex: (?i)\A(?:SSLv2|SSLv3|TLSv1|TLSv1\.1|TLSv1\.2)\z
   - pattern: System.setProperty($<KEY>, $<VALUE>)
     filters:
       - variable: KEY
@@ -196,7 +197,7 @@ byte[] signature = signer.sign();
         "note": JDK_NOTE,
     },
     "jwt_algorithm": {
-        "detects": "RS, PS, ES and EdDSA signing constants and RSA-OAEP and ECDH-ES encryption constants from Nimbus JOSE, JJWT and Spring Security, the Auth0 `Algorithm.RSA*` and `Algorithm.ECDSA*` factories, and JWKS-backed decoders, which always verify with a public key",
+        "detects": "RS, PS, ES and EdDSA signing constants and RSA-OAEP and ECDH-ES encryption constants from Nimbus JOSE, JJWT and Spring Security, RS, PS, ES and EdDSA constants on any class whose name ends in `Algorithm` or `Alg`, the RS, PS, ES, RSA-OAEP, RSA1_5 and ECDH-ES names passed or assigned as strings, the Auth0 `Algorithm.RSA*` and `Algorithm.ECDSA*` factories, and JWKS-backed decoders, which always verify with a public key",
         "rule": rf"""
 patterns:
   - pattern: $<_>.$<_>($<...>$<ALG>$<...>)
@@ -214,6 +215,23 @@ patterns:
       - variable: ALG
         regex: {JWS}
         contains: false
+  - pattern: return $<ALG>;
+    filters:
+      - variable: ALG
+        regex: {JWS}
+        contains: false
+  - pattern: $<_>.$<_>($<...>$<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: {JWS_NAME}
+  - pattern: new $<_>($<...>$<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: {JWS_NAME}
+  - pattern: $<_> $<_> = $<ALG>;
+    filters:
+      - variable: ALG
+        string_regex: {JWS_NAME}
   - pattern: Algorithm.$<FACTORY>($<...>)
     filters:
       - variable: FACTORY

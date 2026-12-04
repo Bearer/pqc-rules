@@ -24,6 +24,16 @@ def pyca():
     return first, second, third, fourth, parameters
 
 
+def aliases():
+    from cryptography.hazmat.primitives.asymmetric import rsa as rsa_module
+    from cryptography.hazmat.primitives.asymmetric.ec import generate_private_key, SECP384R1
+    # bearer:expected python_pqc_key_generation
+    first = rsa_module.generate_private_key(public_exponent=65537, key_size=2048)
+    # bearer:expected python_pqc_key_generation
+    second = generate_private_key(SECP384R1())
+    return first, second
+
+
 def libraries():
     # bearer:expected python_pqc_key_generation
     first = RSA.generate(2048)
