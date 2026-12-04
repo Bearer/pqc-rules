@@ -1,0 +1,106 @@
+# Quantum-vulnerable RSA encryption (Python)
+# Generated from tools/spec/python.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<_>.$<METHOD>($<_>, $<PADDING>$<...>)
+    filters:
+      - variable: METHOD
+        values:
+          - encrypt
+          - decrypt
+      - variable: PADDING
+        regex: \A(?:[A-Za-z_]+\.)?(?:OAEP|PKCS1v15)\(
+  - pattern: $<FUNCTION>($<...>)
+    filters:
+      - variable: FUNCTION
+        regex: \A(?:PKCS1_OAEP\.new|PKCS1_v1_5\.new|rsa\.encrypt|rsa\.decrypt)\z
+languages:
+  - python
+severity: high
+metadata:
+  id: python_pqc_rsa_encryption
+  description: "Quantum-vulnerable RSA encryption (Python)"
+  display_name: "Quantum-vulnerable RSA encryption (Python)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code encrypts or decrypts with RSA, usually to send a secret key to someone. A future quantum computer can break RSA. Attackers can record the encrypted data today and decrypt it later, so long-lived secrets are already at risk. NIST deprecates RSA after 2030 and disallows it after 2035. This rule matches `cryptography` `encrypt` and `decrypt` with OAEP or PKCS1v15 padding, PyCryptodome `PKCS1_OAEP` and `PKCS1_v1_5` ciphers, and the `rsa` package `encrypt` and `decrypt`."
+  remediation_message: |-
+    ## Description
+
+    This code encrypts or decrypts with RSA, usually to send a secret key to someone. A future quantum computer can break RSA. Attackers can record the encrypted data today and decrypt it later, so long-lived secrets are already at risk. NIST deprecates RSA after 2030 and disallows it after 2035. This rule matches `cryptography` `encrypt` and `decrypt` with OAEP or PKCS1v15 padding, PyCryptodome `PKCS1_OAEP` and `PKCS1_v1_5` ciphers, and the `rsa` package `encrypt` and `decrypt`.
+
+    ## Remediations
+
+    - **Do** replace RSA key transport with ML-KEM (FIPS 203). It gives sender and recipient the same secret key, which you then use with AES-256-GCM.
+      ```python
+      from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+      from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+      # The 32 byte shared secret keys AES-256-GCM. Send kem_ciphertext next to the message.
+      shared, kem_ciphertext = recipient_public_key.encapsulate()
+      sealed = AESGCM(shared).encrypt(nonce, plaintext, None)
+      ```
+
+    - **Do** keep a decrypt-only path for data that is already encrypted with RSA, and plan to re-encrypt stored keys.
+
+    - **Do not** use RSA encryption in new code.
+      ```python
+      wrapped = recipient_public_key.encrypt(
+          content_key,
+          padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None),
+      )
+      ```
+
+    ML-KEM and ML-DSA are in `cryptography` 48.0 and later (the PyPI wheels include the OpenSSL they need). `liboqs-python` is a third-party alternative.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 4: RSA key establishment is deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227.
+    - CNSA 2.0: ML-KEM-1024.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** replace RSA key transport with ML-KEM (FIPS 203). It gives sender and recipient the same secret key, which you then use with AES-256-GCM.
+      ```python
+      from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+      from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+      # The 32 byte shared secret keys AES-256-GCM. Send kem_ciphertext next to the message.
+      shared, kem_ciphertext = recipient_public_key.encapsulate()
+      sealed = AESGCM(shared).encrypt(nonce, plaintext, None)
+      ```
+
+    - **Do** keep a decrypt-only path for data that is already encrypted with RSA, and plan to re-encrypt stored keys.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** use RSA encryption in new code.
+      ```python
+      wrapped = recipient_public_key.encrypt(
+          content_key,
+          padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None),
+      )
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)

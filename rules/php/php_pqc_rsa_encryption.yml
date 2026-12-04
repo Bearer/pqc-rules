@@ -1,0 +1,125 @@
+# Quantum-vulnerable RSA encryption (PHP)
+# Generated from tools/spec/php.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<FUNC>($<...>)
+    filters:
+      - variable: FUNC
+        regex: \A\\?(?:openssl_public_encrypt|openssl_private_decrypt|openssl_seal|openssl_open|openssl_(?:pkcs7|cms)_(?:encrypt|decrypt))\z
+  - pattern: RSA::$<PADDING>
+    filters:
+      - variable: PADDING
+        regex: \AENCRYPTION_(?:OAEP|PKCS1|NONE)\z
+  - pattern: $<KEY>->$<METHOD>($<_>)
+    filters:
+      - variable: KEY
+        detection: php_pqc_rsa_encryption_phpseclib_key
+        scope: cursor
+      - variable: METHOD
+        values:
+          - encrypt
+          - decrypt
+auxiliary:
+  - id: php_pqc_rsa_encryption_phpseclib_key
+    patterns:
+      - pattern: $<CLS>::$<METHOD>($<...>)
+        filters:
+          - variable: CLS
+            regex: \A\\?(?:phpseclib3\\Crypt\\)?(?:RSA|EC|DSA|PublicKeyLoader)\z
+          - variable: METHOD
+            regex: \A(?:createKey|load(?:PrivateKey|PublicKey|Format|PrivateKeyFormat|PublicKeyFormat)?)\z
+      - pattern: $<KEY>->$<METHOD>($<...>)
+        filters:
+          - variable: KEY
+            detection: php_pqc_rsa_encryption_phpseclib_key
+            scope: cursor
+          - variable: METHOD
+            regex: \A(?:getPublicKey|with[A-Za-z]+)\z
+      - pattern: new $<CLS>()
+        filters:
+          - variable: CLS
+            regex: \A\\?(?:phpseclib\\Crypt\\)?RSA\z
+languages:
+  - php
+severity: high
+metadata:
+  id: php_pqc_rsa_encryption
+  description: "Quantum-vulnerable RSA encryption (PHP)"
+  display_name: "Quantum-vulnerable RSA encryption (PHP)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code encrypts or decrypts with RSA, usually to send a secret key to someone. A future quantum computer can break RSA. Attackers can record the encrypted data today and decrypt it later, so long-lived secrets are already at risk. NIST deprecates RSA after 2030 and disallows it after 2035. This rule matches `openssl_public_encrypt`, `openssl_private_decrypt`, `openssl_seal`, `openssl_open` and the PKCS#7 and CMS encryption functions, plus phpseclib RSA `encrypt` and `decrypt` calls and encryption padding constants."
+  remediation_message: |-
+    ## Description
+
+    This code encrypts or decrypts with RSA, usually to send a secret key to someone. A future quantum computer can break RSA. Attackers can record the encrypted data today and decrypt it later, so long-lived secrets are already at risk. NIST deprecates RSA after 2030 and disallows it after 2035. This rule matches `openssl_public_encrypt`, `openssl_private_decrypt`, `openssl_seal`, `openssl_open` and the PKCS#7 and CMS encryption functions, plus phpseclib RSA `encrypt` and `decrypt` calls and encryption padding constants.
+
+    ## Remediations
+
+    - **Do** replace RSA key transport with ML-KEM (FIPS 203). It gives sender and recipient the same secret key, which you then use with AES-256-GCM.
+      ```php
+      // Sender: encapsulate against the recipient's ML-KEM-768 public key. The call returns an
+      // array with the ciphertext and the shared secret. Check the manual for the order.
+      $encapsulated = sodium_crypto_kem_mlkem768_enc($recipientPublicKey);
+      // Use the shared secret as the content key and send the KEM ciphertext next to the data.
+      // Recipient:
+      $contentKey = sodium_crypto_kem_mlkem768_dec($kemCiphertext, $recipientSecretKey);
+      ```
+
+    - **Do** keep a decrypt-only path for data that is already encrypted with RSA, and plan to re-encrypt stored keys.
+
+    - **Do not** use RSA encryption in new code.
+      ```php
+      openssl_public_encrypt($contentKey, $wrappedKey, $recipientPublicKey, OPENSSL_PKCS1_OAEP_PADDING);
+      ```
+
+    The ML-KEM-768 functions need PHP 8.6 built against libsodium 1.0.22 or later, which also has the X-Wing hybrid KEM as `sodium_crypto_kem_keypair`, `sodium_crypto_kem_enc` and `sodium_crypto_kem_dec`. ext-openssl has no ML-KEM support.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 4: RSA key establishment is deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227.
+    - CNSA 2.0: ML-KEM-1024.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** replace RSA key transport with ML-KEM (FIPS 203). It gives sender and recipient the same secret key, which you then use with AES-256-GCM.
+      ```php
+      // Sender: encapsulate against the recipient's ML-KEM-768 public key. The call returns an
+      // array with the ciphertext and the shared secret. Check the manual for the order.
+      $encapsulated = sodium_crypto_kem_mlkem768_enc($recipientPublicKey);
+      // Use the shared secret as the content key and send the KEM ciphertext next to the data.
+      // Recipient:
+      $contentKey = sodium_crypto_kem_mlkem768_dec($kemCiphertext, $recipientSecretKey);
+      ```
+
+    - **Do** keep a decrypt-only path for data that is already encrypted with RSA, and plan to re-encrypt stored keys.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** use RSA encryption in new code.
+      ```php
+      openssl_public_encrypt($contentKey, $wrappedKey, $recipientPublicKey, OPENSSL_PKCS1_OAEP_PADDING);
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)

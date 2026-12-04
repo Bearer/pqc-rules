@@ -1,0 +1,102 @@
+# Quantum-vulnerable key pair generation (Java)
+# Generated from tools/spec/java.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<FACTORY>.getInstance($<ALG>$<...>)
+    filters:
+      - variable: FACTORY
+        regex: \A(?:java\.security\.)?(?:KeyPairGenerator|KeyFactory)\z
+      - variable: ALG
+        string_regex: (?i)\A(?:RSA|RSASSA-PSS|EC|ECDSA|ECDH|DSA|DH|DiffieHellman|XDH|X25519|X448|EdDSA|Ed25519|Ed448|ElGamal)\z
+  - pattern: new $<CLS>($<...>)
+    filters:
+      - variable: CLS
+        regex: \A(?:RSA|EC|DH|DHBasic|DSA|Ed25519|Ed448|X25519|X448|ElGamal)KeyPairGenerator\z
+languages:
+  - java
+severity: medium
+metadata:
+  id: java_pqc_key_generation
+  description: "Quantum-vulnerable key pair generation (Java)"
+  display_name: "Quantum-vulnerable key pair generation (Java)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code creates an RSA, DSA, Diffie-Hellman or elliptic-curve key pair. A future quantum computer can break all of these, and NIST deprecates them after 2030 and disallows them after 2035. Each new key is something you will have to replace, so note what it is used for. This rule matches JCA `KeyPairGenerator` and `KeyFactory` for RSA, EC, DSA, DH, XDH and EdDSA keys, and the Bouncy Castle lightweight key pair generators."
+  remediation_message: |-
+    ## Description
+
+    This code creates an RSA, DSA, Diffie-Hellman or elliptic-curve key pair. A future quantum computer can break all of these, and NIST deprecates them after 2030 and disallows them after 2035. Each new key is something you will have to replace, so note what it is used for. This rule matches JCA `KeyPairGenerator` and `KeyFactory` for RSA, EC, DSA, DH, XDH and EdDSA keys, and the Bouncy Castle lightweight key pair generators.
+
+    ## Remediations
+
+    - **Do** use ML-KEM (FIPS 203) keys for key exchange and ML-DSA (FIPS 204) keys for signatures in new code. ML-KEM-768 and ML-DSA-65 are the usual choices.
+      ```java
+      KeyPair kemKeys = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair();        // key establishment
+      KeyPair signingKeys = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();     // signatures
+      ```
+
+    - **Do** record what the key is for and who depends on it. That list is your migration inventory.
+
+    - **Do** keep the algorithm choice in one place so that it is easy to change.
+
+    - **Do not** add new long-lived RSA or elliptic-curve keys without a plan to replace them.
+      ```java
+      KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+      generator.initialize(3072);
+      KeyPair keys = generator.generateKeyPair();
+      ```
+
+    ML-KEM and ML-DSA are part of the JDK from version 24 (JEP 496 and JEP 497). On older JDKs use Bouncy Castle 1.79 or later, which registers the same algorithm names.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Tables 2 and 4: RSA, ECDSA, EdDSA, DH, ECDH and MQV are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM) for key establishment, FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for signatures.
+    - CNSA 2.0: ML-KEM-1024 and ML-DSA-87.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.1.2, 11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3, 3.7); NIST SP 800-53 Rev. 5 (SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** use ML-KEM (FIPS 203) keys for key exchange and ML-DSA (FIPS 204) keys for signatures in new code. ML-KEM-768 and ML-DSA-65 are the usual choices.
+      ```java
+      KeyPair kemKeys = KeyPairGenerator.getInstance("ML-KEM-768").generateKeyPair();        // key establishment
+      KeyPair signingKeys = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();     // signatures
+      ```
+
+    - **Do** record what the key is for and who depends on it. That list is your migration inventory.
+
+    - **Do** keep the algorithm choice in one place so that it is easy to change.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** add new long-lived RSA or elliptic-curve keys without a plan to replace them.
+      ```java
+      KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+      generator.initialize(3072);
+      KeyPair keys = generator.generateKeyPair();
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)

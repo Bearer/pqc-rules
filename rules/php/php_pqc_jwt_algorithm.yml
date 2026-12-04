@@ -1,0 +1,131 @@
+# Quantum-vulnerable JWT algorithm (PHP)
+# Generated from tools/spec/php.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: JWT::encode($<_>, $<_>, $<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)\z
+  - pattern: JWT::decode($<_>, $<_>, $<ALGS>)
+    filters:
+      - variable: ALGS
+        regex: '[''"](?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)[''"]'
+  - pattern: new Key($<_>, $<ALG>)
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)\z
+  - pattern: JWK::$<METHOD>($<_>, $<ALG>)
+    filters:
+      - variable: METHOD
+        values:
+          - parseKeySet
+          - parseKey
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)\z
+  - pattern: |
+      [$<...>$<NAME> => $<ALG>$<...>]
+    filters:
+      - variable: NAME
+        string_regex: \A(?:alg|algo|algorithm)\z
+      - variable: ALG
+        string_regex: \A(?:(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)|(?:RSA-OAEP(?:-256|-384|-512)?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?))\z
+  - pattern: new $<CLS>($<...>)
+    filters:
+      - variable: CLS
+        regex: \A\\?(?:[A-Za-z0-9_]+\\)*(?:(?:Rsa|Ecdsa)\\Sha(?:256|384|512)|Signer\\Eddsa|(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|RSA15|RSAOAEP(?:256|384|512)?|ECDHES(?:A(?:128|192|256)KW)?)\z
+  - pattern: $<CLS>::create()
+    filters:
+      - variable: CLS
+        regex: \A\\?(?:[A-Za-z0-9_]+\\)*Ecdsa\\Sha(?:256|384|512)\z
+languages:
+  - php
+severity: medium
+metadata:
+  id: php_pqc_jwt_algorithm
+  description: "Quantum-vulnerable JWT algorithm (PHP)"
+  display_name: "Quantum-vulnerable JWT algorithm (PHP)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA algorithm names passed to firebase/php-jwt (`JWT::encode`, `JWT::decode`, `Key`, `JWK`), `alg` header entries with a signature name or an RSA or ECDH-ES key encryption name such as `RSA-OAEP-256` or `ECDH-ES+A256KW`, the lcobucci/jwt RSA, ECDSA and EdDSA signers, and the web-token algorithm classes for signatures and RSA or ECDH-ES key encryption."
+  remediation_message: |-
+    ## Description
+
+    This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA algorithm names passed to firebase/php-jwt (`JWT::encode`, `JWT::decode`, `Key`, `JWK`), `alg` header entries with a signature name or an RSA or ECDH-ES key encryption name such as `RSA-OAEP-256` or `ECDH-ES+A256KW`, the lcobucci/jwt RSA, ECDSA and EdDSA signers, and the web-token algorithm classes for signatures and RSA or ECDH-ES key encryption.
+
+    ## Remediations
+
+    - **Do** keep the algorithm in configuration, with an explicit list of accepted algorithms, so that it can change without a code change.
+      ```php
+      // The algorithm name comes from configuration, so it changes in one place.
+      $algorithm = $config['jwt']['algorithm'];
+      $token = JWT::encode($payload, $signingKey, $algorithm);
+      $claims = JWT::decode($token, new Key($verificationKey, $algorithm));
+      ```
+
+    - **Do** plan the move to ML-DSA (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, defined for JWT in RFC 9964) for when your JWT library and identity provider support it.
+
+    - **Do** ask your identity provider about its timeline. The issuer usually sets the pace.
+
+    - **Do not** hard-code a classical algorithm in many places.
+      ```php
+      $token = JWT::encode($payload, $privateKey, 'RS256');
+      $claims = JWT::decode($token, new Key($publicKey, 'RS256'));
+      ```
+
+    - **Do not** switch to HS256 as a shortcut. It is quantum-safe, but it shares one secret between issuer and verifiers, which is a different security model.
+
+    PHP has no native ML-DSA or SLH-DSA implementation: neither ext-openssl nor ext-sodium provides one. Check whether your JWT library supports the RFC 9964 identifiers before you schedule the switch, or let a gateway or identity provider that supports ML-DSA issue and verify the tokens.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: RSA, ECDSA and EdDSA signatures are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 204 (ML-DSA) with the JOSE identifiers from RFC 9964.
+    - NIST CSWP 39: algorithm choices should be configurable rather than scattered through code.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** keep the algorithm in configuration, with an explicit list of accepted algorithms, so that it can change without a code change.
+      ```php
+      // The algorithm name comes from configuration, so it changes in one place.
+      $algorithm = $config['jwt']['algorithm'];
+      $token = JWT::encode($payload, $signingKey, $algorithm);
+      $claims = JWT::decode($token, new Key($verificationKey, $algorithm));
+      ```
+
+    - **Do** plan the move to ML-DSA (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, defined for JWT in RFC 9964) for when your JWT library and identity provider support it.
+
+    - **Do** ask your identity provider about its timeline. The issuer usually sets the pace.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** hard-code a classical algorithm in many places.
+      ```php
+      $token = JWT::encode($payload, $privateKey, 'RS256');
+      $claims = JWT::decode($token, new Key($publicKey, 'RS256'));
+      ```
+
+    - **Do not** switch to HS256 as a shortcut. It is quantum-safe, but it shares one secret between issuer and verifiers, which is a different security model.
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)

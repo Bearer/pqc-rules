@@ -1,0 +1,127 @@
+# Quantum-vulnerable key pair generation (JavaScript)
+# Generated from tools/spec/javascript.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<GENERATE>($<ALG>$<...>)
+    filters:
+      - variable: GENERATE
+        regex: \A(?:crypto\.)?generateKeyPair(?:Sync)?\z
+      - variable: ALG
+        string_regex: (?i)\A(?:rsa|rsa-pss|dsa|ec|ed25519|ed448|x25519|x448|dh)\z
+  - pattern: $<GENERATE>($<ALG>$<...>)
+    filters:
+      - variable: GENERATE
+        regex: \A(?:jose\.)?generateKeyPair\z
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
+  - pattern: $<SUBTLE>.generateKey($<ALG>$<...>)
+    filters:
+      - variable: SUBTLE
+        detection: javascript_pqc_key_generation_subtle
+        scope: cursor
+      - variable: ALG
+        regex: '(?:\A["\x27`](?:RSA-OAEP|RSASSA-PKCS1-v1_5|RSA-PSS|ECDSA|ECDH|Ed25519|Ed448|X25519|X448)["\x27`]\z|(?:\A|[,{])\s*name\s*:\s*["\x27`](?:RSA-OAEP|RSASSA-PKCS1-v1_5|RSA-PSS|ECDSA|ECDH|Ed25519|Ed448|X25519|X448)["\x27`])'
+  - pattern: $<FORGE>.generateKeyPair($<...>)
+    filters:
+      - variable: FORGE
+        regex: \A(?:forge\.)?pki\.(?:rsa|ed25519)\z
+  - pattern: new NodeRSA($<...>)
+  - pattern: $<FUNCTION>($<...>)
+    filters:
+      - variable: FUNCTION
+        regex: \Anacl\.(?:box|sign)\.keyPair(?:\.fromSeed)?\z
+  - pattern: $<_>.genKeyPair($<...>)
+
+auxiliary:
+  - id: javascript_pqc_key_generation_subtle
+    patterns:
+      - pattern: crypto.subtle
+      - pattern: window.crypto.subtle
+      - pattern: globalThis.crypto.subtle
+      - pattern: self.crypto.subtle
+      - pattern: crypto.webcrypto.subtle
+      - pattern: webcrypto.subtle
+languages:
+  - javascript
+severity: medium
+metadata:
+  id: javascript_pqc_key_generation
+  description: "Quantum-vulnerable key pair generation (JavaScript)"
+  display_name: "Quantum-vulnerable key pair generation (JavaScript)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code creates an RSA, DSA, Diffie-Hellman or elliptic-curve key pair. A future quantum computer can break all of these, and NIST deprecates them after 2030 and disallows them after 2035. Each new key is something you will have to replace, so note what it is used for. This rule matches Node.js `generateKeyPair` and `generateKeyPairSync` for RSA, DSA, EC, DH, Ed25519, Ed448, X25519 and X448, Web Crypto `generateKey` for RSA, ECDSA, ECDH and the Edwards and Montgomery curves, jose `generateKeyPair`, node-forge RSA and Ed25519 key generation, node-rsa, tweetnacl key pairs and elliptic `genKeyPair`."
+  remediation_message: |-
+    ## Description
+
+    This code creates an RSA, DSA, Diffie-Hellman or elliptic-curve key pair. A future quantum computer can break all of these, and NIST deprecates them after 2030 and disallows them after 2035. Each new key is something you will have to replace, so note what it is used for. This rule matches Node.js `generateKeyPair` and `generateKeyPairSync` for RSA, DSA, EC, DH, Ed25519, Ed448, X25519 and X448, Web Crypto `generateKey` for RSA, ECDSA, ECDH and the Edwards and Montgomery curves, jose `generateKeyPair`, node-forge RSA and Ed25519 key generation, node-rsa, tweetnacl key pairs and elliptic `genKeyPair`.
+
+    ## Remediations
+
+    - **Do** use ML-KEM (FIPS 203) keys for key exchange and ML-DSA (FIPS 204) keys for signatures in new code. ML-KEM-768 and ML-DSA-65 are the usual choices.
+      ```javascript
+      const kem = crypto.generateKeyPairSync('ml-kem-768');   // key establishment
+      const dsa = crypto.generateKeyPairSync('ml-dsa-65');    // signatures
+      ```
+
+    - **Do** record what the key is for and who depends on it. That list is your migration inventory.
+
+    - **Do** keep the algorithm choice in one place so that it is easy to change.
+
+    - **Do not** add new long-lived RSA or elliptic-curve keys without a plan to replace them.
+      ```javascript
+      const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072 });
+      ```
+
+    Node.js has ML-DSA from 24.6 and ML-KEM (with `crypto.encapsulate` and `crypto.decapsulate`) from 24.7. Where the runtime is older, or in browsers that do not ship the Web Crypto ML-KEM and ML-DSA algorithms yet, `@noble/post-quantum` is a maintained third-party implementation.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Tables 2 and 4: RSA, ECDSA, EdDSA, DH, ECDH and MQV are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM) for key establishment, FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for signatures.
+    - CNSA 2.0: ML-KEM-1024 and ML-DSA-87.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.1.2, 11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3, 3.7); NIST SP 800-53 Rev. 5 (SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** use ML-KEM (FIPS 203) keys for key exchange and ML-DSA (FIPS 204) keys for signatures in new code. ML-KEM-768 and ML-DSA-65 are the usual choices.
+      ```javascript
+      const kem = crypto.generateKeyPairSync('ml-kem-768');   // key establishment
+      const dsa = crypto.generateKeyPairSync('ml-dsa-65');    // signatures
+      ```
+
+    - **Do** record what the key is for and who depends on it. That list is your migration inventory.
+
+    - **Do** keep the algorithm choice in one place so that it is easy to change.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** add new long-lived RSA or elliptic-curve keys without a plan to replace them.
+      ```javascript
+      const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072 });
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)

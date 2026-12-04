@@ -1,0 +1,128 @@
+# Quantum-vulnerable digital signature (PHP)
+# Generated from tools/spec/php.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<FUNC>($<...>)
+    filters:
+      - variable: FUNC
+        regex: \A\\?(?:openssl_sign|openssl_verify|openssl_private_encrypt|openssl_public_decrypt|openssl_x509_verify|openssl_(?:pkcs7|cms)_(?:sign|verify)|openssl_spki_(?:new|verify)|sodium_crypto_sign(?:_detached|_open|_verify_detached)?)\z
+  - pattern: RSA::$<PADDING>
+    filters:
+      - variable: PADDING
+        regex: \ASIGNATURE_(?:PSS|PKCS1|RELAXED_PKCS1)\z
+  - pattern: $<KEY>->sign($<_>)
+    filters:
+      - variable: KEY
+        detection: php_pqc_signature_phpseclib_key
+        scope: cursor
+  - pattern: $<KEY>->verify($<_>, $<_>)
+    filters:
+      - variable: KEY
+        detection: php_pqc_signature_phpseclib_key
+        scope: cursor
+auxiliary:
+  - id: php_pqc_signature_phpseclib_key
+    patterns:
+      - pattern: $<CLS>::$<METHOD>($<...>)
+        filters:
+          - variable: CLS
+            regex: \A\\?(?:phpseclib3\\Crypt\\)?(?:RSA|EC|DSA|PublicKeyLoader)\z
+          - variable: METHOD
+            regex: \A(?:createKey|load(?:PrivateKey|PublicKey|Format|PrivateKeyFormat|PublicKeyFormat)?)\z
+      - pattern: $<KEY>->$<METHOD>($<...>)
+        filters:
+          - variable: KEY
+            detection: php_pqc_signature_phpseclib_key
+            scope: cursor
+          - variable: METHOD
+            regex: \A(?:getPublicKey|with[A-Za-z]+)\z
+      - pattern: new $<CLS>()
+        filters:
+          - variable: CLS
+            regex: \A\\?(?:phpseclib\\Crypt\\)?RSA\z
+languages:
+  - php
+severity: medium
+metadata:
+  id: php_pqc_signature
+  description: "Quantum-vulnerable digital signature (PHP)"
+  display_name: "Quantum-vulnerable digital signature (PHP)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches the ext-openssl sign and verify functions (including raw RSA, PKCS#7, CMS and SPKI), the libsodium `crypto_sign` functions, and phpseclib `sign` and `verify` calls and signature padding constants."
+  remediation_message: |-
+    ## Description
+
+    This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches the ext-openssl sign and verify functions (including raw RSA, PKCS#7, CMS and SPKI), the libsodium `crypto_sign` functions, and phpseclib `sign` and `verify` calls and signature padding constants.
+
+    ## Remediations
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```php
+      // The algorithm is a setting, and signing sits behind your own interface, so the
+      // implementation can move to a service that supports ML-DSA (a KMS, an HSM or a signing proxy).
+      $signature = $documentSigner->sign($document, $config['signature_algorithm']);
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```php
+      openssl_sign($document, $signature, $privateKey, OPENSSL_ALGO_SHA256);
+      $valid = openssl_verify($document, $signature, $publicKey, OPENSSL_ALGO_SHA256);
+      ```
+
+    PHP has no native ML-DSA or SLH-DSA implementation: neither ext-openssl nor ext-sodium provides one. Until that changes, sign and verify in a component that supports ML-DSA and keep the PHP code independent of the algorithm.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: ECDSA, EdDSA and RSA signatures are deprecated after 2030 and disallowed after 2035. FIPS 186-5 already withdrew DSA for signature generation.
+    - Replacement: FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA). NIST SP 800-208 (LMS, XMSS) is an option for firmware and software signing.
+    - CNSA 2.0: ML-DSA-87, and LMS or XMSS for firmware and software signing.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```php
+      // The algorithm is a setting, and signing sits behind your own interface, so the
+      // implementation can move to a service that supports ML-DSA (a KMS, an HSM or a signing proxy).
+      $signature = $documentSigner->sign($document, $config['signature_algorithm']);
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```php
+      openssl_sign($document, $signature, $privateKey, OPENSSL_ALGO_SHA256);
+      $valid = openssl_verify($document, $signature, $publicKey, OPENSSL_ALGO_SHA256);
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)

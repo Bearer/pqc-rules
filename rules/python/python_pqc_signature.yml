@@ -1,0 +1,135 @@
+# Quantum-vulnerable digital signature (Python)
+# Generated from tools/spec/python.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<_>.sign($<_>, $<SCHEME>$<...>)
+    filters:
+      - variable: SCHEME
+        regex: \A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:ec\.)?ECDSA)\(
+  - pattern: $<_>.verify($<_>, $<_>, $<SCHEME>$<...>)
+    filters:
+      - variable: SCHEME
+        regex: \A(?:(?:[A-Za-z_]+\.)?(?:PSS|PKCS1v15)|(?:ec\.)?ECDSA)\(
+  - pattern: $<KEY>.sign($<...>)
+    filters:
+      - variable: KEY
+        detection: python_pqc_signature_signing_key
+        scope: cursor
+  - pattern: $<KEY>.verify($<...>)
+    filters:
+      - variable: KEY
+        detection: python_pqc_signature_verifying_key
+        scope: cursor
+  - pattern: $<FUNCTION>($<...>)
+    filters:
+      - variable: FUNCTION
+        regex: \A(?:(?:pkcs1_15|pss|DSS|eddsa)\.new|rsa\.(?:sign|sign_hash|verify)|(?:nacl\.signing\.|signing\.)?VerifyKey|(?:ecdsa\.)?(?:SigningKey|VerifyingKey)\.from_(?:string|pem|der|secret_exponent|public_point))\z
+auxiliary:
+  - id: python_pqc_signature_signing_key
+    patterns:
+      - pattern: $<FACTORY>($<...>)
+        filters:
+          - variable: FACTORY
+            regex: \A(?:(?:[a-z0-9_]+\.)?Ed(?:25519|448)PrivateKey\.(?:generate|from_private_bytes)|dsa\.generate_private_key)\z
+  - id: python_pqc_signature_verifying_key
+    patterns:
+      - pattern: $<FACTORY>($<...>)
+        filters:
+          - variable: FACTORY
+            regex: \A(?:[a-z0-9_]+\.)?Ed(?:25519|448)PublicKey\.from_public_bytes\z
+languages:
+  - python
+severity: medium
+metadata:
+  id: python_pqc_signature
+  description: "Quantum-vulnerable digital signature (Python)"
+  display_name: "Quantum-vulnerable digital signature (Python)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches `cryptography` `sign` and `verify` with PSS, PKCS1v15 or `ec.ECDSA`, Ed25519, Ed448 and DSA keys, PyCryptodome `pkcs1_15`, `pss`, `DSS` and `eddsa`, the `ecdsa` and PyNaCl signing key classes, and the `rsa` package `sign` and `verify`."
+  remediation_message: |-
+    ## Description
+
+    This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches `cryptography` `sign` and `verify` with PSS, PKCS1v15 or `ec.ECDSA`, Ed25519, Ed448 and DSA keys, PyCryptodome `pkcs1_15`, `pss`, `DSS` and `eddsa`, the `ecdsa` and PyNaCl signing key classes, and the `rsa` package `sign` and `verify`.
+
+    ## Remediations
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```python
+      from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+
+      signing_key = MLDSA65PrivateKey.generate()
+      signature = signing_key.sign(payload)
+      signing_key.public_key().verify(signature, payload)   # raises InvalidSignature on failure
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```python
+      signature = private_key.sign(
+          payload,
+          padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
+          hashes.SHA256(),
+      )
+      ```
+
+    ML-KEM and ML-DSA are in `cryptography` 48.0 and later (the PyPI wheels include the OpenSSL they need). `liboqs-python` is a third-party alternative.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: ECDSA, EdDSA and RSA signatures are deprecated after 2030 and disallowed after 2035. FIPS 186-5 already withdrew DSA for signature generation.
+    - Replacement: FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA). NIST SP 800-208 (LMS, XMSS) is an option for firmware and software signing.
+    - CNSA 2.0: ML-DSA-87, and LMS or XMSS for firmware and software signing.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```python
+      from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+
+      signing_key = MLDSA65PrivateKey.generate()
+      signature = signing_key.sign(payload)
+      signing_key.public_key().verify(signature, payload)   # raises InvalidSignature on failure
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```python
+      signature = private_key.sign(
+          payload,
+          padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
+          hashes.SHA256(),
+      )
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)

@@ -1,0 +1,110 @@
+# Quantum-vulnerable certificate signing (PHP)
+# Generated from tools/spec/php.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<FUNC>($<...>)
+    filters:
+      - variable: FUNC
+        regex: \A\\?openssl_csr_(?:new|sign)\z
+  - pattern: $<X509>->$<METHOD>($<...>)
+    filters:
+      - variable: X509
+        detection: php_pqc_certificate_signing_phpseclib_x509
+        scope: cursor
+      - variable: METHOD
+        values:
+          - sign
+          - signCSR
+          - signCRL
+          - signSPKAC
+auxiliary:
+  - id: php_pqc_certificate_signing_phpseclib_x509
+    patterns:
+      - pattern: new $<CLS>()
+        filters:
+          - variable: CLS
+            regex: \A\\?(?:phpseclib3?\\File\\)?X509\z
+languages:
+  - php
+severity: medium
+metadata:
+  id: php_pqc_certificate_signing
+  description: "Quantum-vulnerable certificate signing (PHP)"
+  display_name: "Quantum-vulnerable certificate signing (PHP)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code creates or signs a certificate or certificate request with RSA or ECDSA. A future quantum computer can forge such a signature, and certificates are often trusted for years, so these are among the first signatures to plan for. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches `openssl_csr_new` and `openssl_csr_sign`, and the phpseclib `X509` methods `sign`, `signCSR`, `signCRL` and `signSPKAC`."
+  remediation_message: |-
+    ## Description
+
+    This code creates or signs a certificate or certificate request with RSA or ECDSA. A future quantum computer can forge such a signature, and certificates are often trusted for years, so these are among the first signatures to plan for. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches `openssl_csr_new` and `openssl_csr_sign`, and the phpseclib `X509` methods `sign`, `signCSR`, `signCRL` and `signSPKAC`.
+
+    ## Remediations
+
+    - **Do** sign new internal certificates with ML-DSA (FIPS 204, RFC 9881) once every system that checks them supports it.
+      ```php
+      // Keep the lifetime short so the next renewal can move to a new algorithm.
+      $x509->setStartDate('-1 day');
+      $x509->setEndDate('+90 days');
+      ```
+
+    - **Do** find out who has to trust the certificate. Public web certificates follow what browsers and certificate authorities support. For internal certificates you control both sides and can move sooner.
+
+    - **Do** keep certificate lifetimes short so that the algorithm can change at the next renewal.
+
+    - **Do not** issue long-lived certificates (root and intermediate CAs, device certificates) with RSA or ECDSA without a replacement plan.
+      ```php
+      $csr = openssl_csr_new($subject, $privateKey, ['digest_alg' => 'sha256']);
+      $certificate = openssl_csr_sign($csr, $caCertificate, $caKey, 3650, ['digest_alg' => 'sha256']);
+      ```
+
+    In December 2026 public certificate authorities did not yet issue ML-DSA certificates for TLS, so this mostly applies to internal certificate authorities, device certificates and code signing.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: RSA and ECDSA signatures are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 204 (ML-DSA) in X.509 certificates as defined by RFC 9881.
+    - CNSA 2.0: ML-DSA-87.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.1.2, 11.6.1); PCI DSS 4.0.1 (12.3.3, 4.2.1.1); NIST SP 800-53 Rev. 5 (SC-13, SC-17); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [RFC 9881, ML-DSA in X.509 certificates](https://www.rfc-editor.org/rfc/rfc9881.html)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** sign new internal certificates with ML-DSA (FIPS 204, RFC 9881) once every system that checks them supports it.
+      ```php
+      // Keep the lifetime short so the next renewal can move to a new algorithm.
+      $x509->setStartDate('-1 day');
+      $x509->setEndDate('+90 days');
+      ```
+
+    - **Do** find out who has to trust the certificate. Public web certificates follow what browsers and certificate authorities support. For internal certificates you control both sides and can move sooner.
+
+    - **Do** keep certificate lifetimes short so that the algorithm can change at the next renewal.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** issue long-lived certificates (root and intermediate CAs, device certificates) with RSA or ECDSA without a replacement plan.
+      ```php
+      $csr = openssl_csr_new($subject, $privateKey, ['digest_alg' => 'sha256']);
+      $certificate = openssl_csr_sign($csr, $caCertificate, $caKey, 3650, ['digest_alg' => 'sha256']);
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [RFC 9881, ML-DSA in X.509 certificates](https://www.rfc-editor.org/rfc/rfc9881.html)

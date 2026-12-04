@@ -1,0 +1,130 @@
+# Quantum-vulnerable JWT algorithm (Go)
+# Generated from tools/spec/go.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: jwt.$<METHOD>
+    filters:
+      - variable: METHOD
+        regex: \ASigningMethod(?:(?:RS|PS|ES)(?:256|384|512)|EdDSA)\z
+  - pattern: $<_>.(*jwt.$<TYPE>)
+    filters:
+      - variable: TYPE
+        regex: \ASigningMethod(?:RSA|RSAPSS|ECDSA|Ed25519)\z
+  - pattern: jwt.GetSigningMethod($<ALG>)
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)\z
+  - pattern: jwt.WithValidMethods($<LIST>)
+    filters:
+      - variable: LIST
+        regex: '"(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)"'
+  - pattern: $<PKG>.$<ALG>
+    filters:
+      - variable: PKG
+        values:
+          - jose
+          - jwa
+      - variable: ALG
+        regex: \A(?:(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)|RSA1_5|RSA_OAEP(?:_256|_384|_512)?|ECDH_ES(?:_A(?:128|192|256)KW)?)\z
+  - pattern: $<PKG>.$<TYPE>($<NAME>$<...>)
+    filters:
+      - variable: PKG
+        values:
+          - jose
+          - jwa
+      - variable: TYPE
+        regex: \A(?:Lookup|New)?(?:Key|Signature|KeyEncryption)Algorithm\z
+      - variable: NAME
+        string_regex: \A(?:(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA)|(?:RSA-OAEP(?:-256|-384|-512)?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?))\z
+languages:
+  - go
+severity: medium
+metadata:
+  id: go_pqc_jwt_algorithm
+  description: "Quantum-vulnerable JWT algorithm (Go)"
+  display_name: "Quantum-vulnerable JWT algorithm (Go)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA signing methods of golang-jwt (variables, type assertions, `GetSigningMethod` and `WithValidMethods`), and the signature and RSA or ECDH-ES key management algorithms of go-jose and lestrrat-go/jwx, as constants or as names such as `RSA-OAEP-256` and `ECDH-ES+A256KW`."
+  remediation_message: |-
+    ## Description
+
+    This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches RS, PS, ES and EdDSA signing methods of golang-jwt (variables, type assertions, `GetSigningMethod` and `WithValidMethods`), and the signature and RSA or ECDH-ES key management algorithms of go-jose and lestrrat-go/jwx, as constants or as names such as `RSA-OAEP-256` and `ECDH-ES+A256KW`.
+
+    ## Remediations
+
+    - **Do** keep the algorithm in configuration, with an explicit list of accepted algorithms, so that it can change without a code change.
+      ```go
+      // The algorithm name comes from configuration, so it can change without a code hunt.
+      method := jwt.GetSigningMethod(settings.JWTAlgorithm)
+      token := jwt.NewWithClaims(method, claims)
+      parser := jwt.NewParser(jwt.WithValidMethods(settings.JWTAllowedAlgorithms))
+      ```
+
+    - **Do** plan the move to ML-DSA (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, defined for JWT in RFC 9964) for when your JWT library and identity provider support it.
+
+    - **Do** ask your identity provider about its timeline. The issuer usually sets the pace.
+
+    - **Do not** hard-code a classical algorithm in many places.
+      ```go
+      token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+      signed, err := token.SignedString(privateKey)
+      ```
+
+    - **Do not** switch to HS256 as a shortcut. It is quantum-safe, but it shares one secret between issuer and verifiers, which is a different security model.
+
+    Check whether your JWT library implements the RFC 9964 identifiers before you schedule the switch. Support differs between libraries and versions.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: RSA, ECDSA and EdDSA signatures are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 204 (ML-DSA) with the JOSE identifiers from RFC 9964.
+    - NIST CSWP 39: algorithm choices should be configurable rather than scattered through code.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** keep the algorithm in configuration, with an explicit list of accepted algorithms, so that it can change without a code change.
+      ```go
+      // The algorithm name comes from configuration, so it can change without a code hunt.
+      method := jwt.GetSigningMethod(settings.JWTAlgorithm)
+      token := jwt.NewWithClaims(method, claims)
+      parser := jwt.NewParser(jwt.WithValidMethods(settings.JWTAllowedAlgorithms))
+      ```
+
+    - **Do** plan the move to ML-DSA (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, defined for JWT in RFC 9964) for when your JWT library and identity provider support it.
+
+    - **Do** ask your identity provider about its timeline. The issuer usually sets the pace.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** hard-code a classical algorithm in many places.
+      ```go
+      token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+      signed, err := token.SignedString(privateKey)
+      ```
+
+    - **Do not** switch to HS256 as a shortcut. It is quantum-safe, but it shares one secret between issuer and verifiers, which is a different security model.
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)

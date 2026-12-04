@@ -1,0 +1,151 @@
+# Quantum-vulnerable cloud KMS key or algorithm (Ruby)
+# Generated from tools/spec/ruby.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: |
+      $<_>.$<_>($<...>key_spec: $<VALUE>$<...>)
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { key_spec: $<VALUE> }
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      $<_>.$<_>($<...>customer_master_key_spec: $<VALUE>$<...>)
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { customer_master_key_spec: $<VALUE> }
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      $<_>.$<_>($<...>key_pair_spec: $<VALUE>$<...>)
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { key_pair_spec: $<VALUE> }
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      $<_>.$<_>($<...>signing_algorithm: $<VALUE>$<...>)
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { signing_algorithm: $<VALUE> }
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      $<_>.$<_>($<...>encryption_algorithm: $<VALUE>$<...>)
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { encryption_algorithm: $<VALUE> }
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      $<_>.$<_>($<...>key_agreement_algorithm: $<VALUE>$<...>)
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { key_agreement_algorithm: $<VALUE> }
+    filters:
+      - variable: VALUE
+        string_regex: \A(?:RSA_(?:2048|3072|4096)|ECC_[A-Z0-9_]+|SM2|RSASSA_[A-Z0-9_]+|ECDSA_SHA_(?:256|384|512)|ED25519_[A-Z0-9_]+|SM2DSA|RSAES_OAEP_SHA_(?:1|256)|SM2PKE|ECDH)\z
+  - pattern: |
+      { algorithm: $<VALUE> }
+    filters:
+      - variable: VALUE
+        regex: \A:?(?:\x22|\x27)?(?:RSA_SIGN_|RSA_DECRYPT_|EC_SIGN_)[A-Z0-9_]+(?:\x22|\x27)?\z
+languages:
+  - ruby
+severity: medium
+metadata:
+  id: ruby_pqc_kms_algorithm
+  description: "Quantum-vulnerable cloud KMS key or algorithm (Ruby)"
+  display_name: "Quantum-vulnerable cloud KMS key or algorithm (Ruby)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code asks a cloud key service (AWS KMS, Google Cloud KMS, Azure Key Vault) to create or use an RSA or elliptic-curve key. The key lives in the cloud, but the algorithm is still one that a future quantum computer can break. NIST deprecates these algorithms after 2030 and disallows them after 2035. Symmetric (AES) keys are not reported. This rule matches aws-sdk-kms `key_spec`, `key_pair_spec`, `signing_algorithm`, `encryption_algorithm` and `key_agreement_algorithm` options for RSA and elliptic-curve keys, and Google Cloud KMS RSA and EC algorithm names."
+  remediation_message: |-
+    ## Description
+
+    This code asks a cloud key service (AWS KMS, Google Cloud KMS, Azure Key Vault) to create or use an RSA or elliptic-curve key. The key lives in the cloud, but the algorithm is still one that a future quantum computer can break. NIST deprecates these algorithms after 2030 and disallows them after 2035. Symmetric (AES) keys are not reported. This rule matches aws-sdk-kms `key_spec`, `key_pair_spec`, `signing_algorithm`, `encryption_algorithm` and `key_agreement_algorithm` options for RSA and elliptic-curve keys, and Google Cloud KMS RSA and EC algorithm names.
+
+    ## Remediations
+
+    - **Do** check which post-quantum key types your cloud provider offers and use them for new keys: ML-DSA for signing, ML-KEM for key exchange.
+      ```ruby
+      # Key type and algorithm come from configuration, so a post-quantum key spec
+      # can replace the classical one without a code change.
+      kms.create_key(key_spec: Rails.configuration.x.kms.key_spec, key_usage: 'SIGN_VERIFY')
+      ```
+
+    - **Do** keep the key type and algorithm in configuration so that they can change without a code change.
+
+    - **Do** list these keys in your inventory with their purpose. Keys that encrypt or wrap long-lived data come first.
+
+    - **Do not** create new long-lived RSA or elliptic-curve keys in the key service without a plan to rotate them to a post-quantum type.
+      ```ruby
+      kms.create_key(key_spec: 'RSA_2048', key_usage: 'SIGN_VERIFY')
+      ```
+
+    What the providers offered in December 2026: AWS KMS has ML-DSA keys (`ML_DSA_44`, `ML_DSA_65`, `ML_DSA_87`, signed with `ML_DSA_SHAKE_256`) and ML-KEM keys (`ML_KEM_512`, `ML_KEM_768`, `ML_KEM_1024`). Google Cloud KMS has ML-DSA and SLH-DSA signing (`PQ_SIGN_ML_DSA_65` and others) and ML-KEM in preview. Azure Key Vault has ML-DSA in a preview SDK only.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Tables 2 and 4: RSA, ECDSA, EdDSA and ECDH are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM) for key establishment, FIPS 204 (ML-DSA) for signatures.
+    - CNSA 2.0: ML-KEM-1024 and ML-DSA-87.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.1.2, 11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3, 3.7); NIST SP 800-53 Rev. 5 (SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** check which post-quantum key types your cloud provider offers and use them for new keys: ML-DSA for signing, ML-KEM for key exchange.
+      ```ruby
+      # Key type and algorithm come from configuration, so a post-quantum key spec
+      # can replace the classical one without a code change.
+      kms.create_key(key_spec: Rails.configuration.x.kms.key_spec, key_usage: 'SIGN_VERIFY')
+      ```
+
+    - **Do** keep the key type and algorithm in configuration so that they can change without a code change.
+
+    - **Do** list these keys in your inventory with their purpose. Keys that encrypt or wrap long-lived data come first.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** create new long-lived RSA or elliptic-curve keys in the key service without a plan to rotate them to a post-quantum type.
+      ```ruby
+      kms.create_key(key_spec: 'RSA_2048', key_usage: 'SIGN_VERIFY')
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)

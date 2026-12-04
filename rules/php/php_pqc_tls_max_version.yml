@@ -1,0 +1,127 @@
+# TLS version capped below 1.3 (PHP)
+# Generated from tools/spec/php.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: curl_setopt($<_>, CURLOPT_SSLVERSION, $<VERSION>)
+    filters:
+      - variable: VERSION
+        regex: CURL_SSLVERSION_MAX_TLSv1_[012]
+  - pattern: |
+      [$<...>CURLOPT_SSLVERSION => $<VERSION>$<...>]
+    filters:
+      - variable: VERSION
+        regex: CURL_SSLVERSION_MAX_TLSv1_[012]
+  - pattern: $<_>[CURLOPT_SSLVERSION] = $<VERSION>
+    filters:
+      - variable: VERSION
+        regex: CURL_SSLVERSION_MAX_TLSv1_[012]
+  - pattern: |
+      [$<...>'ssl' => [$<...>'crypto_method' => $<METHOD>$<...>]$<...>]
+    filters:
+      - variable: METHOD
+        regex: STREAM_CRYPTO_METHOD_(?:TLSv1_[012]|SSLv2|SSLv3|SSLv23)_(?:CLIENT|SERVER)
+      - not:
+          variable: METHOD
+          regex: STREAM_CRYPTO_METHOD_(?:TLSv1_3|TLS|ANY)_(?:CLIENT|SERVER)
+  - pattern: stream_context_set_option($<_>, 'ssl', 'crypto_method', $<METHOD>)
+    filters:
+      - variable: METHOD
+        regex: STREAM_CRYPTO_METHOD_(?:TLSv1_[012]|SSLv2|SSLv3|SSLv23)_(?:CLIENT|SERVER)
+      - not:
+          variable: METHOD
+          regex: STREAM_CRYPTO_METHOD_(?:TLSv1_3|TLS|ANY)_(?:CLIENT|SERVER)
+  - pattern: $<_>['ssl']['crypto_method'] = $<METHOD>
+    filters:
+      - variable: METHOD
+        regex: STREAM_CRYPTO_METHOD_(?:TLSv1_[012]|SSLv2|SSLv3|SSLv23)_(?:CLIENT|SERVER)
+      - not:
+          variable: METHOD
+          regex: STREAM_CRYPTO_METHOD_(?:TLSv1_3|TLS|ANY)_(?:CLIENT|SERVER)
+  - pattern: stream_socket_enable_crypto($<_>, $<_>, $<METHOD>$<...>)
+    filters:
+      - variable: METHOD
+        regex: STREAM_CRYPTO_METHOD_(?:TLSv1_[012]|SSLv2|SSLv3|SSLv23)_(?:CLIENT|SERVER)
+      - not:
+          variable: METHOD
+          regex: STREAM_CRYPTO_METHOD_(?:TLSv1_3|TLS|ANY)_(?:CLIENT|SERVER)
+  - pattern: |
+      [$<...>'max_proto_version' => $<VERSION>$<...>]
+    filters:
+      - variable: VERSION
+        regex: \ASTREAM_CRYPTO_PROTO_(?:SSLv3|TLSv1_[012])\z
+languages:
+  - php
+severity: medium
+metadata:
+  id: php_pqc_tls_max_version
+  description: "TLS version capped below 1.3 (PHP)"
+  display_name: "TLS version capped below 1.3 (PHP)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code limits TLS to version 1.2 or lower. Quantum-safe key exchange is only available in TLS 1.3, so these connections can never use it, even when the TLS library supports it. This rule matches `CURLOPT_SSLVERSION` with a `CURL_SSLVERSION_MAX_TLSv1_2` or lower cap, and stream `ssl` context options (`crypto_method`, `max_proto_version`) or `stream_socket_enable_crypto` calls that allow nothing above TLS 1.2."
+  remediation_message: |-
+    ## Description
+
+    This code limits TLS to version 1.2 or lower. Quantum-safe key exchange is only available in TLS 1.3, so these connections can never use it, even when the TLS library supports it. This rule matches `CURLOPT_SSLVERSION` with a `CURL_SSLVERSION_MAX_TLSv1_2` or lower cap, and stream `ssl` context options (`crypto_method`, `max_proto_version`) or `stream_socket_enable_crypto` calls that allow nothing above TLS 1.2.
+
+    ## Remediations
+
+    - **Do** allow TLS 1.3. Keep TLS 1.2 as the minimum if older peers still need it.
+      ```php
+      // A minimum only. libcurl negotiates TLS 1.3 when the server supports it.
+      curl_setopt($ch, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);
+      ```
+
+    - **Do** keep the runtime and TLS library up to date. Recent versions add the quantum-safe group X25519MLKEM768 on their own.
+
+    - **Do not** set TLS 1.2 or lower as the maximum or the only version.
+      ```php
+      curl_setopt($ch, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2);
+      ```
+
+    PHP takes TLS from the linked OpenSSL or libcurl, and with OpenSSL 3.5 the default groups already prefer X25519MLKEM768 once TLS 1.3 is allowed. Plain `CURL_SSLVERSION_TLSv1_2` is a minimum in current libcurl and is not reported.
+
+    ## Standards mapping
+
+    - RFC 10024: hybrid ML-KEM key exchange is defined for TLS 1.3 only.
+    - NIST IR 8547: key establishment in protocols such as TLS is the first thing to migrate because of harvest now, decrypt later.
+    - NIST SP 800-52 Rev. 2 requires support for TLS 1.3. OMB M-26-15 sets 2 January 2030 as the TLS 1.3 date for US federal agencies.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [NIST SP 800-52 Rev. 2, Guidelines for the Selection, Configuration, and Use of TLS Implementations](https://csrc.nist.gov/pubs/sp/800/52/r2/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** allow TLS 1.3. Keep TLS 1.2 as the minimum if older peers still need it.
+      ```php
+      // A minimum only. libcurl negotiates TLS 1.3 when the server supports it.
+      curl_setopt($ch, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);
+      ```
+
+    - **Do** keep the runtime and TLS library up to date. Recent versions add the quantum-safe group X25519MLKEM768 on their own.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** set TLS 1.2 or lower as the maximum or the only version.
+      ```php
+      curl_setopt($ch, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2);
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [NIST SP 800-52 Rev. 2, Guidelines for the Selection, Configuration, and Use of TLS Implementations](https://csrc.nist.gov/pubs/sp/800/52/r2/final)

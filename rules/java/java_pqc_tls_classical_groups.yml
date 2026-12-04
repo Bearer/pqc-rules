@@ -1,0 +1,92 @@
+# TLS key exchange pinned to classical groups (Java)
+# Generated from tools/spec/java.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: System.setProperty("jdk.tls.namedGroups", $<GROUPS>)
+    filters:
+      - variable: GROUPS
+        string_regex: \S
+      - not:
+          variable: GROUPS
+          string_regex: (?i)mlkem
+  - pattern: $<_>.setNamedGroups($<GROUPS>)
+    filters:
+      - variable: GROUPS
+        regex: '"'
+      - not:
+          variable: GROUPS
+          regex: (?i)mlkem
+languages:
+  - java
+severity: medium
+metadata:
+  id: java_pqc_tls_classical_groups
+  description: "TLS key exchange pinned to classical groups (Java)"
+  display_name: "TLS key exchange pinned to classical groups (Java)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code sets a fixed list of TLS key exchange groups (curves) and none of them is quantum-safe. Recent TLS libraries offer a quantum-safe hybrid group by default, and a fixed classical list switches it off. This rule matches the `jdk.tls.namedGroups` system property and `SSLParameters.setNamedGroups` when no MLKEM group is listed."
+  remediation_message: |-
+    ## Description
+
+    This code sets a fixed list of TLS key exchange groups (curves) and none of them is quantum-safe. Recent TLS libraries offer a quantum-safe hybrid group by default, and a fixed classical list switches it off. This rule matches the `jdk.tls.namedGroups` system property and `SSLParameters.setNamedGroups` when no MLKEM group is listed.
+
+    ## Remediations
+
+    - **Do** remove the list and use the library defaults, or put a hybrid ML-KEM group such as X25519MLKEM768 first.
+      ```java
+      System.setProperty("jdk.tls.namedGroups", "X25519MLKEM768,x25519,secp256r1");
+      ```
+
+    - **Do** check a real connection afterwards to confirm that the hybrid group is used.
+
+    - **Do not** restrict key exchange to classical curves.
+      ```java
+      System.setProperty("jdk.tls.namedGroups", "x25519,secp256r1,secp384r1");
+      ```
+
+    JDK 27 (JEP 527) supports X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024 and already puts X25519MLKEM768 first when no list is set.
+
+    ## Standards mapping
+
+    - RFC 10024 defines the hybrid TLS 1.3 groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024.
+    - NIST IR 8547, Table 4: ECDH on its own is deprecated after 2030 and disallowed after 2035.
+    - CNSA 2.0 requires ML-KEM-1024, so of the RFC 10024 groups only SecP384r1MLKEM1024 fits a CNSA profile.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** remove the list and use the library defaults, or put a hybrid ML-KEM group such as X25519MLKEM768 first.
+      ```java
+      System.setProperty("jdk.tls.namedGroups", "X25519MLKEM768,x25519,secp256r1");
+      ```
+
+    - **Do** check a real connection afterwards to confirm that the hybrid group is used.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** restrict key exchange to classical curves.
+      ```java
+      System.setProperty("jdk.tls.namedGroups", "x25519,secp256r1,secp384r1");
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)

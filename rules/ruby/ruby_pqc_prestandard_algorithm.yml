@@ -1,0 +1,88 @@
+# Pre-standard post-quantum algorithm (Ruby)
+# Generated from tools/spec/ruby.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<CLASS>.generate_key($<ALGORITHM>$<...>)
+    filters:
+      - variable: CLASS
+        regex: \A(?:::)?OpenSSL::PKey\z
+      - variable: ALGORITHM
+        string_regex: (?i)\A(?:[a-z0-9]+_)?(?:kyber|dilithium|falcon|sphincs|frodo|bike|hqc|ntru|sntrup|mceliece)[a-z0-9_+-]*\z
+languages:
+  - ruby
+severity: medium
+metadata:
+  id: ruby_pqc_prestandard_algorithm
+  description: "Pre-standard post-quantum algorithm (Ruby)"
+  display_name: "Pre-standard post-quantum algorithm (Ruby)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code uses an early or unofficial post-quantum algorithm such as Kyber, Dilithium, SPHINCS+, Falcon, NTRU, FrodoKEM, BIKE, HQC or SIKE. The early versions of Kyber, Dilithium and SPHINCS+ do not work with the final standards (ML-KEM, ML-DSA, SLH-DSA). Falcon and HQC are not standardised yet, and SIKE and Rainbow have been broken. This rule matches `OpenSSL::PKey.generate_key` with a pre-standard provider name such as `kyber768`, `dilithium3`, `falcon512` or `p256_kyber768`, as registered by oqs-provider."
+  remediation_message: |-
+    ## Description
+
+    This code uses an early or unofficial post-quantum algorithm such as Kyber, Dilithium, SPHINCS+, Falcon, NTRU, FrodoKEM, BIKE, HQC or SIKE. The early versions of Kyber, Dilithium and SPHINCS+ do not work with the final standards (ML-KEM, ML-DSA, SLH-DSA). Falcon and HQC are not standardised yet, and SIKE and Rainbow have been broken. This rule matches `OpenSSL::PKey.generate_key` with a pre-standard provider name such as `kyber768`, `dilithium3`, `falcon512` or `p256_kyber768`, as registered by oqs-provider.
+
+    ## Remediations
+
+    - **Do** move to the final names: ML-KEM instead of Kyber, ML-DSA instead of Dilithium, SLH-DSA instead of SPHINCS+.
+      ```ruby
+      key = OpenSSL::PKey.generate_key('ML-KEM-768')
+      ```
+
+    - **Do** check what the old name means in your library version. Some libraries keep it as an alias for the final algorithm, others still ship the early version.
+
+    - **Do not** use algorithms without a final standard in production.
+      ```ruby
+      key = OpenSSL::PKey.generate_key('kyber768')
+      ```
+
+    OpenSSL 3.5 and later implement the final ML-KEM, ML-DSA and SLH-DSA names without an extra provider.
+
+    ## Standards mapping
+
+    - FIPS 203, FIPS 204 and FIPS 205 (final, August 2024) define the only approved parameter sets: ML-KEM-512/768/1024, ML-DSA-44/65/87 and the twelve SLH-DSA sets.
+    - NIST IR 8547, Tables 3 and 5, list the approved post-quantum signature and key establishment algorithms.
+    - FN-DSA (Falcon) and HQC have been selected by NIST but have no published standard as of December 2026.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1, 11.6.2); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [NIST Post-Quantum Cryptography Standardization](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** move to the final names: ML-KEM instead of Kyber, ML-DSA instead of Dilithium, SLH-DSA instead of SPHINCS+.
+      ```ruby
+      key = OpenSSL::PKey.generate_key('ML-KEM-768')
+      ```
+
+    - **Do** check what the old name means in your library version. Some libraries keep it as an alias for the final algorithm, others still ship the early version.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** use algorithms without a final standard in production.
+      ```ruby
+      key = OpenSSL::PKey.generate_key('kyber768')
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [NIST Post-Quantum Cryptography Standardization](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization)

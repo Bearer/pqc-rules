@@ -1,0 +1,92 @@
+# TLS version capped below 1.3 (JavaScript)
+# Generated from tools/spec/javascript.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: |
+      { maxVersion: $<VERSION> }
+    filters:
+      - variable: VERSION
+        string_regex: \ATLSv1(?:\.[012])?\z
+  - pattern: |
+      { secureProtocol: $<METHOD> }
+    filters:
+      - variable: METHOD
+        string_regex: \A(?:SSLv[23]|TLSv1(?:_[012])?)_(?:client_|server_)?method\z
+  - pattern: tls.DEFAULT_MAX_VERSION = $<VERSION>
+    filters:
+      - variable: VERSION
+        string_regex: \ATLSv1(?:\.[012])?\z
+languages:
+  - javascript
+severity: medium
+metadata:
+  id: javascript_pqc_tls_max_version
+  description: "TLS version capped below 1.3 (JavaScript)"
+  display_name: "TLS version capped below 1.3 (JavaScript)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code limits TLS to version 1.2 or lower. Quantum-safe key exchange is only available in TLS 1.3, so these connections can never use it, even when the TLS library supports it. This rule matches the `maxVersion` and `secureProtocol` TLS options in any options object (`tls`, `https`, `https.Agent` and libraries that pass them through) and `tls.DEFAULT_MAX_VERSION`."
+  remediation_message: |-
+    ## Description
+
+    This code limits TLS to version 1.2 or lower. Quantum-safe key exchange is only available in TLS 1.3, so these connections can never use it, even when the TLS library supports it. This rule matches the `maxVersion` and `secureProtocol` TLS options in any options object (`tls`, `https`, `https.Agent` and libraries that pass them through) and `tls.DEFAULT_MAX_VERSION`.
+
+    ## Remediations
+
+    - **Do** allow TLS 1.3. Keep TLS 1.2 as the minimum if older peers still need it.
+      ```javascript
+      const agent = new https.Agent({ keepAlive: true, minVersion: 'TLSv1.2' });
+      ```
+
+    - **Do** keep the runtime and TLS library up to date. Recent versions add the quantum-safe group X25519MLKEM768 on their own.
+
+    - **Do not** set TLS 1.2 or lower as the maximum or the only version.
+      ```javascript
+      const agent = new https.Agent({ keepAlive: true, maxVersion: 'TLSv1.2' });
+      ```
+
+    Node.js 24 and later bundle OpenSSL 3.5, which supports the hybrid group X25519MLKEM768 for TLS 1.3.
+
+    ## Standards mapping
+
+    - RFC 10024: hybrid ML-KEM key exchange is defined for TLS 1.3 only.
+    - NIST IR 8547: key establishment in protocols such as TLS is the first thing to migrate because of harvest now, decrypt later.
+    - NIST SP 800-52 Rev. 2 requires support for TLS 1.3. OMB M-26-15 sets 2 January 2030 as the TLS 1.3 date for US federal agencies.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [NIST SP 800-52 Rev. 2, Guidelines for the Selection, Configuration, and Use of TLS Implementations](https://csrc.nist.gov/pubs/sp/800/52/r2/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** allow TLS 1.3. Keep TLS 1.2 as the minimum if older peers still need it.
+      ```javascript
+      const agent = new https.Agent({ keepAlive: true, minVersion: 'TLSv1.2' });
+      ```
+
+    - **Do** keep the runtime and TLS library up to date. Recent versions add the quantum-safe group X25519MLKEM768 on their own.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** set TLS 1.2 or lower as the maximum or the only version.
+      ```javascript
+      const agent = new https.Agent({ keepAlive: true, maxVersion: 'TLSv1.2' });
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [RFC 10024, Post-Quantum Hybrid ECDHE-MLKEM Key Agreement for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [NIST SP 800-52 Rev. 2, Guidelines for the Selection, Configuration, and Use of TLS Implementations](https://csrc.nist.gov/pubs/sp/800/52/r2/final)

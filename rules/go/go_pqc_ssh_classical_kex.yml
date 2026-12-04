@@ -1,0 +1,115 @@
+# SSH key exchange pinned to classical algorithms (Go)
+# Generated from tools/spec/go.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: |
+      ssh.Config{$<...>KeyExchanges: $<KEX>$<...>}
+    filters:
+      - variable: KEX
+        regex: (?:"(?:diffie-hellman-|ecdh-sha2-|curve25519-sha256|curve448-sha512)|ssh\.(?:Insecure)?KeyExchange(?:DH|ECDH|Curve))
+      - not:
+          variable: KEX
+          regex: (?i)(?:mlkem|sntrup)
+  - pattern: $<_>.KeyExchanges = $<KEX>
+    filters:
+      - variable: KEX
+        regex: (?:"(?:diffie-hellman-|ecdh-sha2-|curve25519-sha256|curve448-sha512)|ssh\.(?:Insecure)?KeyExchange(?:DH|ECDH|Curve))
+      - not:
+          variable: KEX
+          regex: (?i)(?:mlkem|sntrup)
+languages:
+  - go
+severity: medium
+metadata:
+  id: go_pqc_ssh_classical_kex
+  description: "SSH key exchange pinned to classical algorithms (Go)"
+  display_name: "SSH key exchange pinned to classical algorithms (Go)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code sets a fixed list of SSH key exchange algorithms and none of them is quantum-safe. Recorded SSH sessions can be decrypted later by a quantum computer. Current OpenSSH versions use a quantum-safe hybrid key exchange by default, and a fixed classical list switches it off. This rule matches golang.org/x/crypto/ssh `KeyExchanges` lists, in `ssh.Config` literals and in assignments, that name classical algorithms and no `mlkem` or `sntrup` algorithm."
+  remediation_message: |-
+    ## Description
+
+    This code sets a fixed list of SSH key exchange algorithms and none of them is quantum-safe. Recorded SSH sessions can be decrypted later by a quantum computer. Current OpenSSH versions use a quantum-safe hybrid key exchange by default, and a fixed classical list switches it off. This rule matches golang.org/x/crypto/ssh `KeyExchanges` lists, in `ssh.Config` literals and in assignments, that name classical algorithms and no `mlkem` or `sntrup` algorithm.
+
+    ## Remediations
+
+    - **Do** remove the list and use the library defaults when they include a hybrid algorithm, or put one such as `mlkem768x25519-sha256` or `sntrup761x25519-sha512` first.
+      ```go
+      // No KeyExchanges list: the library and the server pick the best algorithm both support.
+      config := &ssh.ClientConfig{
+          User:            user,
+          Auth:            auth,
+          HostKeyCallback: hostKeyCallback,
+      }
+      ```
+
+    - **Do** update the SSH library and the servers you connect to. Both sides have to support the hybrid algorithm.
+
+    - **Do not** restrict SSH key exchange to classical algorithms.
+      ```go
+      config := &ssh.ClientConfig{
+          User: user,
+          Config: ssh.Config{
+              KeyExchanges: []string{"curve25519-sha256", "ecdh-sha2-nistp256"},
+          },
+      }
+      ```
+
+    OpenSSH has used a hybrid key exchange by default since version 9.0 (`sntrup761x25519-sha512`) and uses `mlkem768x25519-sha256` by default since version 10.0.
+
+    `golang.org/x/crypto/ssh` supports `mlkem768x25519-sha256` (`ssh.KeyExchangeMLKEM768X25519`) and puts it first by default. It needs Go 1.24 or later.
+
+    ## Standards mapping
+
+    - RFC 10042 defines the hybrid SSH key exchange `mlkem768x25519-sha256`.
+    - NIST IR 8547, Table 4: DH and ECDH on their own are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM) in a hybrid key exchange.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [RFC 10042, hybrid ML-KEM key exchange for SSH](https://www.rfc-editor.org/rfc/rfc10042.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** remove the list and use the library defaults when they include a hybrid algorithm, or put one such as `mlkem768x25519-sha256` or `sntrup761x25519-sha512` first.
+      ```go
+      // No KeyExchanges list: the library and the server pick the best algorithm both support.
+      config := &ssh.ClientConfig{
+          User:            user,
+          Auth:            auth,
+          HostKeyCallback: hostKeyCallback,
+      }
+      ```
+
+    - **Do** update the SSH library and the servers you connect to. Both sides have to support the hybrid algorithm.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** restrict SSH key exchange to classical algorithms.
+      ```go
+      config := &ssh.ClientConfig{
+          User: user,
+          Config: ssh.Config{
+              KeyExchanges: []string{"curve25519-sha256", "ecdh-sha2-nistp256"},
+          },
+      }
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [RFC 10042, hybrid ML-KEM key exchange for SSH](https://www.rfc-editor.org/rfc/rfc10042.html)
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)

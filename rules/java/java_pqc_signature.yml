@@ -1,0 +1,110 @@
+# Quantum-vulnerable digital signature (Java)
+# Generated from tools/spec/java.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: Signature.getInstance($<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: (?i)\A(?:[A-Za-z0-9/-]*with(?:RSA|ECDSA|DSA|PLAIN-ECDSA|CVC-ECDSA|ECNR|ECDDSA)[A-Za-z0-9/-]*|RSASSA-PSS|EdDSA|Ed25519|Ed448|ECDSA|DSA|RSA)\z
+  - pattern: java.security.Signature.getInstance($<ALG>$<...>)
+    filters:
+      - variable: ALG
+        string_regex: (?i)\A(?:[A-Za-z0-9/-]*with(?:RSA|ECDSA|DSA|PLAIN-ECDSA|CVC-ECDSA|ECNR|ECDDSA)[A-Za-z0-9/-]*|RSASSA-PSS|EdDSA|Ed25519|Ed448|ECDSA|DSA|RSA)\z
+  - pattern: new $<CLS>($<...>)
+    filters:
+      - variable: CLS
+        regex: \A(?:RSADigestSigner|PSSSigner|ISO9796d2Signer|ECDSASigner|DSASigner|DSADigestSigner|Ed25519Signer|Ed25519ctxSigner|Ed25519phSigner|Ed448Signer|Ed448phSigner)\z
+languages:
+  - java
+severity: medium
+metadata:
+  id: java_pqc_signature
+  description: "Quantum-vulnerable digital signature (Java)"
+  display_name: "Quantum-vulnerable digital signature (Java)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches JCA `Signature` algorithms based on RSA, DSA, ECDSA and EdDSA, and the Bouncy Castle lightweight signers."
+  remediation_message: |-
+    ## Description
+
+    This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches JCA `Signature` algorithms based on RSA, DSA, ECDSA and EdDSA, and the Bouncy Castle lightweight signers.
+
+    ## Remediations
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```java
+      KeyPair keys = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();
+      Signature signer = Signature.getInstance("ML-DSA");
+      signer.initSign(keys.getPrivate());
+      signer.update(message);
+      byte[] signature = signer.sign();
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```java
+      Signature signer = Signature.getInstance("SHA256withECDSA");
+      signer.initSign(privateKey);
+      signer.update(message);
+      byte[] signature = signer.sign();
+      ```
+
+    ML-KEM and ML-DSA are part of the JDK from version 24 (JEP 496 and JEP 497). On older JDKs use Bouncy Castle 1.79 or later, which registers the same algorithm names.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: ECDSA, EdDSA and RSA signatures are deprecated after 2030 and disallowed after 2035. FIPS 186-5 already withdrew DSA for signature generation.
+    - Replacement: FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA). NIST SP 800-208 (LMS, XMSS) is an option for firmware and software signing.
+    - CNSA 2.0: ML-DSA-87, and LMS or XMSS for firmware and software signing.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```java
+      KeyPair keys = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();
+      Signature signer = Signature.getInstance("ML-DSA");
+      signer.initSign(keys.getPrivate());
+      signer.update(message);
+      byte[] signature = signer.sign();
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```java
+      Signature signer = Signature.getInstance("SHA256withECDSA");
+      signer.initSign(privateKey);
+      signer.update(message);
+      byte[] signature = signer.sign();
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)

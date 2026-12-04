@@ -1,0 +1,125 @@
+# Quantum-vulnerable RSA encryption (JavaScript)
+# Generated from tools/spec/javascript.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<FUNCTION>($<...>)
+    filters:
+      - variable: FUNCTION
+        regex: \A(?:crypto\.)?(?:publicEncrypt|privateDecrypt)\z
+  - pattern: $<SUBTLE>.$<METHOD>($<ALG>$<...>)
+    filters:
+      - variable: SUBTLE
+        detection: javascript_pqc_rsa_encryption_subtle
+        scope: cursor
+      - variable: METHOD
+        values:
+          - encrypt
+          - decrypt
+      - variable: ALG
+        regex: '(?:\A["\x27`](?:RSA-OAEP)["\x27`]\z|(?:\A|[,{])\s*name\s*:\s*["\x27`](?:RSA-OAEP)["\x27`])'
+  - pattern: $<SUBTLE>.$<METHOD>($<_>, $<_>, $<_>, $<ALG>$<...>)
+    filters:
+      - variable: SUBTLE
+        detection: javascript_pqc_rsa_encryption_subtle
+        scope: cursor
+      - variable: METHOD
+        values:
+          - wrapKey
+          - unwrapKey
+      - variable: ALG
+        regex: '(?:\A["\x27`](?:RSA-OAEP)["\x27`]\z|(?:\A|[,{])\s*name\s*:\s*["\x27`](?:RSA-OAEP)["\x27`])'
+  - pattern: new JSEncrypt($<...>)
+
+auxiliary:
+  - id: javascript_pqc_rsa_encryption_subtle
+    patterns:
+      - pattern: crypto.subtle
+      - pattern: window.crypto.subtle
+      - pattern: globalThis.crypto.subtle
+      - pattern: self.crypto.subtle
+      - pattern: crypto.webcrypto.subtle
+      - pattern: webcrypto.subtle
+languages:
+  - javascript
+severity: high
+metadata:
+  id: javascript_pqc_rsa_encryption
+  description: "Quantum-vulnerable RSA encryption (JavaScript)"
+  display_name: "Quantum-vulnerable RSA encryption (JavaScript)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code encrypts or decrypts with RSA, usually to send a secret key to someone. A future quantum computer can break RSA. Attackers can record the encrypted data today and decrypt it later, so long-lived secrets are already at risk. NIST deprecates RSA after 2030 and disallows it after 2035. This rule matches Node.js `publicEncrypt` and `privateDecrypt`, Web Crypto `encrypt`, `decrypt`, `wrapKey` and `unwrapKey` with RSA-OAEP, and JSEncrypt."
+  remediation_message: |-
+    ## Description
+
+    This code encrypts or decrypts with RSA, usually to send a secret key to someone. A future quantum computer can break RSA. Attackers can record the encrypted data today and decrypt it later, so long-lived secrets are already at risk. NIST deprecates RSA after 2030 and disallows it after 2035. This rule matches Node.js `publicEncrypt` and `privateDecrypt`, Web Crypto `encrypt`, `decrypt`, `wrapKey` and `unwrapKey` with RSA-OAEP, and JSEncrypt.
+
+    ## Remediations
+
+    - **Do** replace RSA key transport with ML-KEM (FIPS 203). It gives sender and recipient the same secret key, which you then use with AES-256-GCM.
+      ```javascript
+      // sharedKey is 32 bytes and can key AES-256-GCM directly. Send ciphertext with the message.
+      const { sharedKey, ciphertext } = crypto.encapsulate(recipientPublicKey);
+      const cipher = crypto.createCipheriv('aes-256-gcm', sharedKey, iv);
+      ```
+
+    - **Do** keep a decrypt-only path for data that is already encrypted with RSA, and plan to re-encrypt stored keys.
+
+    - **Do not** use RSA encryption in new code.
+      ```javascript
+      const wrapped = crypto.publicEncrypt(
+        { key: recipientPublicKey, oaepHash: 'sha256' },
+        contentKey,
+      );
+      ```
+
+    Node.js has ML-DSA from 24.6 and ML-KEM (with `crypto.encapsulate` and `crypto.decapsulate`) from 24.7. Where the runtime is older, or in browsers that do not ship the Web Crypto ML-KEM and ML-DSA algorithms yet, `@noble/post-quantum` is a maintained third-party implementation.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 4: RSA key establishment is deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM), used as described in NIST SP 800-227.
+    - CNSA 2.0: ML-KEM-1024.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.2); PCI DSS 4.0.1 (12.3.3, 4.2.1); NIST SP 800-53 Rev. 5 (SC-8, SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (PR.DS-02); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** replace RSA key transport with ML-KEM (FIPS 203). It gives sender and recipient the same secret key, which you then use with AES-256-GCM.
+      ```javascript
+      // sharedKey is 32 bytes and can key AES-256-GCM directly. Send ciphertext with the message.
+      const { sharedKey, ciphertext } = crypto.encapsulate(recipientPublicKey);
+      const cipher = crypto.createCipheriv('aes-256-gcm', sharedKey, iv);
+      ```
+
+    - **Do** keep a decrypt-only path for data that is already encrypted with RSA, and plan to re-encrypt stored keys.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** use RSA encryption in new code.
+      ```javascript
+      const wrapped = crypto.publicEncrypt(
+        { key: recipientPublicKey, oaepHash: 'sha256' },
+        contentKey,
+      );
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms](https://csrc.nist.gov/pubs/sp/800/227/final)

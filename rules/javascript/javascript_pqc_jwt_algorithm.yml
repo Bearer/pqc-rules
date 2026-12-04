@@ -1,0 +1,127 @@
+# Quantum-vulnerable JWT algorithm (JavaScript)
+# Generated from tools/spec/javascript.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: |
+      { algorithm: $<ALG> }
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
+  - pattern: |
+      { alg: $<ALG> }
+    filters:
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
+  - pattern: |
+      { algorithms: $<ALGS> }
+    filters:
+      - variable: ALGS
+        regex: '["\x27`](?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)["\x27`]'
+  - pattern: |
+      { keyManagementAlgorithms: $<ALGS> }
+    filters:
+      - variable: ALGS
+        regex: '["\x27`](?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)["\x27`]'
+  - pattern: $<IMPORT>($<_>, $<ALG>$<...>)
+    filters:
+      - variable: IMPORT
+        regex: \A(?:jose\.)?(?:importSPKI|importPKCS8|importX509|importJWK)\z
+      - variable: ALG
+        string_regex: \A(?:(?:RS|PS|ES)(?:256|384|512)K?|EdDSA|Ed25519|RSA-OAEP(?:-(?:256|384|512))?|RSA1_5|ECDH-ES(?:\+A(?:128|192|256)KW)?)\z
+  - pattern: $<JWKS>($<...>)
+    filters:
+      - variable: JWKS
+        regex: \A(?:(?:jose\.)?createRemoteJWKSet|(?:jose\.)?createLocalJWKSet|jwksClient|jwksRsa|jwksRsa\.expressJwtSecret|jwksRsa\.passportJwtSecret|jwks\.expressJwtSecret)\z
+  - pattern: new JwksClient($<...>)
+languages:
+  - javascript
+severity: medium
+metadata:
+  id: javascript_pqc_jwt_algorithm
+  description: "Quantum-vulnerable JWT algorithm (JavaScript)"
+  display_name: "Quantum-vulnerable JWT algorithm (JavaScript)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches `algorithm`, `algorithms` and `alg` options that name an RS, PS, ES or EdDSA signing algorithm or an RSA-OAEP or ECDH-ES encryption algorithm (jsonwebtoken, jose, express-jwt, passport-jwt, NestJS), jose key import with such an algorithm, and JWKS clients, which always verify with a public key."
+  remediation_message: |-
+    ## Description
+
+    This code signs, verifies or encrypts JSON Web Tokens with an RSA or elliptic-curve algorithm (RS256, PS256, ES256, EdDSA, RSA-OAEP, ECDH-ES and similar). A future quantum computer can forge or decrypt these tokens. Tokens are short-lived, but the issuer, every service that checks tokens and the published keys (JWKS) all have to change together, which takes time to plan. This rule matches `algorithm`, `algorithms` and `alg` options that name an RS, PS, ES or EdDSA signing algorithm or an RSA-OAEP or ECDH-ES encryption algorithm (jsonwebtoken, jose, express-jwt, passport-jwt, NestJS), jose key import with such an algorithm, and JWKS clients, which always verify with a public key.
+
+    ## Remediations
+
+    - **Do** keep the algorithm in configuration, with an explicit list of accepted algorithms, so that it can change without a code change.
+      ```javascript
+      // jose 6.1 or later. The allow-list comes from configuration, verifiers are updated first.
+      const token = await new SignJWT(claims)
+        .setProtectedHeader({ alg: config.jwt.algorithm })   // for example 'ML-DSA-65'
+        .sign(privateKey);
+      const { payload } = await jwtVerify(token, publicKey, { algorithms: config.jwt.accepted });
+      ```
+
+    - **Do** plan the move to ML-DSA (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, defined for JWT in RFC 9964) for when your JWT library and identity provider support it.
+
+    - **Do** ask your identity provider about its timeline. The issuer usually sets the pace.
+
+    - **Do not** hard-code a classical algorithm in many places.
+      ```javascript
+      const token = jwt.sign(claims, privateKey, { algorithm: 'RS256', expiresIn: '15m' });
+      ```
+
+    - **Do not** switch to HS256 as a shortcut. It is quantum-safe, but it shares one secret between issuer and verifiers, which is a different security model.
+
+    The `jose` package supports the RFC 9964 ML-DSA algorithms from version 6.1.0. Check your identity provider before switching the issuer.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: RSA, ECDSA and EdDSA signatures are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 204 (ML-DSA) with the JOSE identifiers from RFC 9964.
+    - NIST CSWP 39: algorithm choices should be configurable rather than scattered through code.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** keep the algorithm in configuration, with an explicit list of accepted algorithms, so that it can change without a code change.
+      ```javascript
+      // jose 6.1 or later. The allow-list comes from configuration, verifiers are updated first.
+      const token = await new SignJWT(claims)
+        .setProtectedHeader({ alg: config.jwt.algorithm })   // for example 'ML-DSA-65'
+        .sign(privateKey);
+      const { payload } = await jwtVerify(token, publicKey, { algorithms: config.jwt.accepted });
+      ```
+
+    - **Do** plan the move to ML-DSA (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, defined for JWT in RFC 9964) for when your JWT library and identity provider support it.
+
+    - **Do** ask your identity provider about its timeline. The issuer usually sets the pace.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** hard-code a classical algorithm in many places.
+      ```javascript
+      const token = jwt.sign(claims, privateKey, { algorithm: 'RS256', expiresIn: '15m' });
+      ```
+
+    - **Do not** switch to HS256 as a shortcut. It is quantum-safe, but it shares one secret between issuer and verifiers, which is a different security model.
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [RFC 9964, ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)

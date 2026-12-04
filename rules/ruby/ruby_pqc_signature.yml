@@ -1,0 +1,143 @@
+# Quantum-vulnerable digital signature (Ruby)
+# Generated from tools/spec/ruby.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<_>.$<METHOD>($<...>)
+    filters:
+      - variable: METHOD
+        values:
+          - sign_pss
+          - verify_pss
+          - dsa_sign_asn1
+          - dsa_verify_asn1
+          - private_encrypt
+          - public_decrypt
+          - syssign
+          - sysverify
+  - pattern: $<_>.sign($<DIGEST>, $<_>$<...>)
+    filters:
+      - variable: DIGEST
+        regex: \A(?:(?:::)?OpenSSL::Digest|(?:\x22|\x27)(?:SHA|sha|MD|md|RIPEMD|ripemd))
+  - pattern: $<_>.verify($<DIGEST>, $<_>, $<_>$<...>)
+    filters:
+      - variable: DIGEST
+        regex: \A(?:(?:::)?OpenSSL::Digest|(?:\x22|\x27)(?:SHA|sha|MD|md|RIPEMD|ripemd))
+  - pattern: $<KEY>.$<METHOD>($<...>)
+    filters:
+      - variable: METHOD
+        values:
+          - sign
+          - verify
+      - variable: KEY
+        detection: ruby_pqc_signature_edwards_key
+        scope: cursor
+auxiliary:
+  - id: ruby_pqc_signature_edwards_key
+    patterns:
+      - pattern: $<CLASS>.$<METHOD>($<...>)
+        filters:
+          - variable: CLASS
+            regex: \A(?:::)?(?:Ed25519::(?:SigningKey|VerifyKey)|RbNaCl::(?:SigningKey|VerifyKey|Signatures::Ed25519::(?:SigningKey|VerifyKey)))\z
+          - variable: METHOD
+            values:
+              - new
+              - generate
+      - pattern: $<CLASS>.generate
+        filters:
+          - variable: CLASS
+            regex: \A(?:::)?(?:Ed25519::SigningKey|RbNaCl::(?:SigningKey|Signatures::Ed25519::SigningKey))\z
+      - pattern: $<CLASS>.$<METHOD>($<ALGORITHM>$<...>)
+        filters:
+          - variable: CLASS
+            regex: \A(?:::)?OpenSSL::PKey\z
+          - variable: METHOD
+            values:
+              - generate_key
+              - new_raw_private_key
+              - new_raw_public_key
+          - variable: ALGORITHM
+            string_regex: (?i)\A(?:ED25519|ED448)\z
+languages:
+  - ruby
+severity: medium
+metadata:
+  id: ruby_pqc_signature
+  description: "Quantum-vulnerable digital signature (Ruby)"
+  display_name: "Quantum-vulnerable digital signature (Ruby)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches OpenSSL `sign` and `verify` with a digest, `sign_pss`, `verify_pss`, `dsa_sign_asn1`, `dsa_verify_asn1`, `private_encrypt` and `public_decrypt`, and signing with keys from the ed25519 and RbNaCl gems."
+  remediation_message: |-
+    ## Description
+
+    This code signs or verifies data with RSA, DSA, ECDSA or EdDSA. A future quantum computer can forge these signatures. Nothing breaks today, but signatures that must be trusted for years (software releases, firmware, certificates, signed records) need a plan now. NIST deprecates these algorithms after 2030 and disallows them after 2035. This rule matches OpenSSL `sign` and `verify` with a digest, `sign_pss`, `verify_pss`, `dsa_sign_asn1`, `dsa_verify_asn1`, `private_encrypt` and `public_decrypt`, and signing with keys from the ed25519 and RbNaCl gems.
+
+    ## Remediations
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```ruby
+      key = OpenSSL::PKey.generate_key('ML-DSA-65')
+      signature = key.sign(nil, payload)
+      valid = key.verify(nil, signature, payload)
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```ruby
+      signature = private_key.sign(OpenSSL::Digest.new('SHA256'), payload)
+      ```
+
+    ML-DSA signing needs the `openssl` gem 4.0 and OpenSSL 3.5 or later. The digest argument must be `nil`.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Table 2: ECDSA, EdDSA and RSA signatures are deprecated after 2030 and disallowed after 2035. FIPS 186-5 already withdrew DSA for signature generation.
+    - Replacement: FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA). NIST SP 800-208 (LMS, XMSS) is an option for firmware and software signing.
+    - CNSA 2.0: ML-DSA-87, and LMS or XMSS for firmware and software signing.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3); NIST SP 800-53 Rev. 5 (SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** sign new data with ML-DSA (FIPS 204). SLH-DSA (FIPS 205) is a more conservative alternative with larger signatures.
+      ```ruby
+      key = OpenSSL::PKey.generate_key('ML-DSA-65')
+      signature = key.sign(nil, payload)
+      valid = key.verify(nil, signature, payload)
+      ```
+
+    - **Do** agree the change with everyone who verifies the signature. Verifiers must accept the new algorithm before signers switch.
+
+    - **Do** keep verifying existing signatures for as long as old data needs to be checked.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** create new long-lived signatures with classical algorithms.
+      ```ruby
+      signature = private_key.sign(OpenSSL::Digest.new('SHA256'), payload)
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes](https://csrc.nist.gov/pubs/sp/800/208/final)

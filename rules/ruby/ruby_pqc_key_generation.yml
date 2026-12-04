@@ -1,0 +1,114 @@
+# Quantum-vulnerable key pair generation (Ruby)
+# Generated from tools/spec/ruby.py by tools/build.py. Edit the spec, not this file.
+type: risk
+patterns:
+  - pattern: $<CLASS>.generate($<...>)
+    filters:
+      - variable: CLASS
+        regex: \A(?:::)?(?:OpenSSL::PKey::(?:RSA|DSA|DH|EC)|Ed25519::SigningKey|X25519::Scalar|RbNaCl::(?:PrivateKey|SigningKey|Signatures::Ed25519::SigningKey))\z
+  - pattern: $<CLASS>.generate
+    filters:
+      - variable: CLASS
+        regex: \A(?:::)?(?:Ed25519::SigningKey|X25519::Scalar|RbNaCl::(?:PrivateKey|SigningKey|Signatures::Ed25519::SigningKey))\z
+  - pattern: $<CLASS>.new($<SIZE>$<...>)
+    filters:
+      - variable: CLASS
+        regex: \A(?:::)?OpenSSL::PKey::(?:RSA|DSA|DH)\z
+      - variable: SIZE
+        regex: \A[0-9_]+\z
+  - pattern: $<CLASS>.new($<CURVE>$<...>)
+    filters:
+      - variable: CLASS
+        regex: \A(?:::)?OpenSSL::PKey::EC\z
+      - variable: CURVE
+        string_regex: (?i)\A(?:prime|secp|sect|brainpool|sm2)[0-9a-z]+\z
+  - pattern: $<CLASS>.generate_key($<ALGORITHM>$<...>)
+    filters:
+      - variable: CLASS
+        regex: \A(?:::)?OpenSSL::PKey\z
+      - variable: ALGORITHM
+        string_regex: (?i)\A(?:RSA|RSA-PSS|RSASSA-PSS|EC|DSA|DH|ED25519|ED448|X25519|X448)\z
+languages:
+  - ruby
+severity: medium
+metadata:
+  id: ruby_pqc_key_generation
+  description: "Quantum-vulnerable key pair generation (Ruby)"
+  display_name: "Quantum-vulnerable key pair generation (Ruby)"
+  cwe_id:
+    - 327
+  deprecated: false
+  hidden: false
+  remediable: true
+  long_description: "This code creates an RSA, DSA, Diffie-Hellman or elliptic-curve key pair. A future quantum computer can break all of these, and NIST deprecates them after 2030 and disallows them after 2035. Each new key is something you will have to replace, so note what it is used for. This rule matches OpenSSL `RSA`, `DSA`, `DH` and `EC` key generation, `OpenSSL::PKey.generate_key` with a classical algorithm name, and key generation in the ed25519, x25519 and RbNaCl gems. Loading an existing key from PEM is not reported."
+  remediation_message: |-
+    ## Description
+
+    This code creates an RSA, DSA, Diffie-Hellman or elliptic-curve key pair. A future quantum computer can break all of these, and NIST deprecates them after 2030 and disallows them after 2035. Each new key is something you will have to replace, so note what it is used for. This rule matches OpenSSL `RSA`, `DSA`, `DH` and `EC` key generation, `OpenSSL::PKey.generate_key` with a classical algorithm name, and key generation in the ed25519, x25519 and RbNaCl gems. Loading an existing key from PEM is not reported.
+
+    ## Remediations
+
+    - **Do** use ML-KEM (FIPS 203) keys for key exchange and ML-DSA (FIPS 204) keys for signatures in new code. ML-KEM-768 and ML-DSA-65 are the usual choices.
+      ```ruby
+      kem_key = OpenSSL::PKey.generate_key('ML-KEM-768')      # key establishment
+      signing_key = OpenSSL::PKey.generate_key('ML-DSA-65')   # signatures
+      ```
+
+    - **Do** record what the key is for and who depends on it. That list is your migration inventory.
+
+    - **Do** keep the algorithm choice in one place so that it is easy to change.
+
+    - **Do not** add new long-lived RSA or elliptic-curve keys without a plan to replace them.
+      ```ruby
+      key = OpenSSL::PKey::RSA.new(3072)
+      ```
+
+    The `openssl` gem 4.0 with OpenSSL 3.5 can generate ML-KEM and ML-DSA keys and sign with ML-DSA. `encapsulate` and `decapsulate` had not reached a released gem when this rule was written, so for key establishment in Ruby the practical route today is TLS 1.3 with a hybrid group.
+
+    ## Standards mapping
+
+    - NIST IR 8547, Tables 2 and 4: RSA, ECDSA, EdDSA, DH, ECDH and MQV are deprecated after 2030 and disallowed after 2035.
+    - Replacement: FIPS 203 (ML-KEM) for key establishment, FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for signatures.
+    - CNSA 2.0: ML-KEM-1024 and ML-DSA-87.
+    - Also supports: OWASP Top 10 A04:2025 Cryptographic Failures (A02:2021); OWASP ASVS 5.0 (11.1.2, 11.2.2, 11.6.1); PCI DSS 4.0.1 (12.3.3, 3.7); NIST SP 800-53 Rev. 5 (SC-12, SC-13); ISO/IEC 27001:2022 A.8.24; NIST CSF 2.0 (ID.AM-08); NIS2 Implementing Regulation (EU) 2024/2690, Annex 9.2.
+
+    ## References
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
+  guidelines: |-
+    ### ✅ Do
+
+    ---
+
+    - **Do** use ML-KEM (FIPS 203) keys for key exchange and ML-DSA (FIPS 204) keys for signatures in new code. ML-KEM-768 and ML-DSA-65 are the usual choices.
+      ```ruby
+      kem_key = OpenSSL::PKey.generate_key('ML-KEM-768')      # key establishment
+      signing_key = OpenSSL::PKey.generate_key('ML-DSA-65')   # signatures
+      ```
+
+    - **Do** record what the key is for and who depends on it. That list is your migration inventory.
+
+    - **Do** keep the algorithm choice in one place so that it is easy to change.
+
+    ### ❌ Don't
+
+    ---
+
+    - **Do not** add new long-lived RSA or elliptic-curve keys without a plan to replace them.
+      ```ruby
+      key = OpenSSL::PKey::RSA.new(3072)
+      ```
+
+    ### 📋 References
+
+    ---
+
+    - [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+    - [FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+    - [FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+    - [FIPS 205, Stateless Hash-Based Digital Signature Standard (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+    - [NIST CSWP 39, Considerations for Achieving Crypto Agility](https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final)
