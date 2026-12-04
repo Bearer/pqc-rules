@@ -58,7 +58,7 @@ metadata:
 
     - **Do not** swap in ML-KEM without authenticating the other side. Like Diffie-Hellman, it does not prove who you are talking to.
 
-    ML-KEM and ML-DSA are part of the JDK from version 24 (JEP 496 and JEP 497). On older JDKs use Bouncy Castle 1.79 or later, which registers the same algorithm names.
+    ML-KEM and ML-DSA are part of the JDK from version 24 (JEP 496 and JEP 497). On older JDKs, Bouncy Castle 1.79 or later registers the same names for key generation, key factories and signatures. The `KEM.getInstance("ML-KEM")` API needs JDK 21 or later, and before JDK 24 it also needs Bouncy Castle 1.84 or later.
 
     ## Standards mapping
 

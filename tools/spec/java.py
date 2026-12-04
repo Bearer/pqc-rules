@@ -2,7 +2,8 @@ LANG = {"language": "java", "name": "Java", "ext": "java"}
 
 JDK_NOTE = (
     "ML-KEM and ML-DSA are part of the JDK from version 24 (JEP 496 and JEP 497). "
-    "On older JDKs use Bouncy Castle 1.79 or later, which registers the same algorithm names."
+    "On older JDKs, Bouncy Castle 1.79 or later registers the same names for key generation, key factories and signatures. "
+    "The `KEM.getInstance(\"ML-KEM\")` API needs JDK 21 or later, and before JDK 24 it also needs Bouncy Castle 1.84 or later."
 )
 
 CLASSICAL_KEYS = r"(?i)\A(?:RSA|RSASSA-PSS|EC|ECDSA|ECDH|DSA|DH|DiffieHellman|XDH|X25519|X448|EdDSA|Ed25519|Ed448|ElGamal)\z"
