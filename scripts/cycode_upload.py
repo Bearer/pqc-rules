@@ -63,7 +63,7 @@ def main() -> int:
         if not files:
             print(f"No rules found for {language}", file=sys.stderr)
             return 2
-        rules.update({path.stem: path.read_text() for path in files})
+        rules.update({path.stem: path.read_text(encoding="utf-8") for path in files})
 
     base = BASE_URLS[args.region]
     token = call("POST", f"{base}/api/v1/auth/api-token", body={"clientId": client_id, "secret": secret})["token"]
